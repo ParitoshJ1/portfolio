@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #FAF6F0;
+  --surface: #F2EAE0;
+  --surface-elevated: #ECE1D3;
+  --border: #E3D7C8;
+  --accent: #B56B2D;
+  --accent-hover: #8F501D;
+  --accent-soft: rgba(181, 107, 45, 0.11);
+  --text-primary: #1E1916;
+  --text-secondary: #5F544B;
+  --grid-line: rgba(95, 84, 75, 0.08);
+}
+
+.dark {
+  --bg: #14110F;
+  --surface: #1E1916;
+  --surface-elevated: #27201C;
+  --border: #302823;
+  --accent: #D48642;
+  --accent-hover: #E59A54;
+  --accent-soft: rgba(212, 134, 66, 0.14);
+  --text-primary: #FAF6F0;
+  --text-secondary: #B8ABA0;
+  --grid-line: rgba(184, 171, 160, 0.07);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg);
+  color: var(--text-primary);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  transition: background-color 280ms ease, color 280ms ease;
+  overflow-x: hidden;
+}
+
+/* Smooth theme transition across surfaces and borders */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 220ms;
+  transition-timing-function: ease;
+}
+
+.editorial-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: #FAF6F0;
+}
