@@ -52,7 +52,7 @@ export function ProjectsSection() {
 
           {/* Animated Filter Pill Tabs */}
           <div
-            className="inline-flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1.5"
+            className="glass-panel inline-flex flex-wrap gap-1.5 rounded-xl p-1.5"
             role="tablist"
             aria-label="Filter projects by category"
           >
@@ -65,9 +65,9 @@ export function ProjectsSection() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(category)}
-                  className={`relative rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium cursor-pointer ${
+                  className={`relative rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium cursor-pointer transition-colors ${
                     isActive
-                      ? "text-[#FAF6F0]"
+                      ? "text-[#03050A] font-semibold"
                       : "text-secondary hover:text-primary"
                   }`}
                 >
@@ -75,7 +75,7 @@ export function ProjectsSection() {
                     <motion.span
                       layoutId="activeProjectTab"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-accent"
+                      className="absolute inset-0 rounded-lg bg-accent shadow-[0_0_16px_rgba(125,211,252,0.35)]"
                     />
                   )}
                   <span className="relative z-10">{category}</span>
@@ -100,20 +100,20 @@ export function ProjectsSection() {
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.28 }}
               >
-                <TiltCard className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+                <TiltCard className="glass-panel group flex h-full flex-col overflow-hidden rounded-2xl">
                   {/* Cover Visual / Blueprint SVG Fallback */}
                   <div className="relative h-48 w-full overflow-hidden border-b border-border">
                     <ProjectCover project={project} />
 
                     {/* Status Pill Overlay */}
-                    <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 font-mono text-[10px] font-medium text-primary backdrop-blur-sm">
+                    <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-border bg-[#03050A]/80 px-2.5 py-1 font-mono text-[10px] font-medium text-primary backdrop-blur-md">
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           project.status === "Active"
-                            ? "bg-emerald-500"
+                            ? "bg-emerald-400 shadow-[0_0_8px_#34D399]"
                             : project.status === "In Progress"
-                            ? "bg-accent"
-                            : "bg-secondary"
+                            ? "bg-amber shadow-[0_0_8px_#F59E0B]"
+                            : "bg-accent"
                         }`}
                       />
                       <span>{project.status}</span>
@@ -121,17 +121,17 @@ export function ProjectsSection() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="flex flex-1 flex-col p-6">
+                  <div className="relative z-20 flex flex-1 flex-col p-6">
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-md bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
                         {project.category}
                       </span>
-                      <span className="font-mono text-[11px] text-secondary truncate">
+                      <span className="truncate font-mono text-[11px] text-amber">
                         {project.metrics[0]?.value}
                       </span>
                     </div>
 
-                    <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-primary group-hover:text-accent">
+                    <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-primary transition-colors group-hover:text-accent">
                       {project.title}
                     </h3>
                     <p className="mt-0.5 font-mono text-[11px] text-secondary">
@@ -147,7 +147,7 @@ export function ProjectsSection() {
                       {project.techStack.map((tech) => (
                         <span
                           key={tech}
-                          className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-secondary"
+                          className="rounded-md border border-border bg-[#050A16]/75 px-2 py-0.5 font-mono text-[11px] text-secondary"
                         >
                           {tech}
                         </span>
@@ -160,7 +160,7 @@ export function ProjectsSection() {
                         href={project.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-primary hover:border-accent hover:text-accent"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-[#050A16]/75 px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent/60 hover:text-accent"
                       >
                         <Github className="h-3.5 w-3.5" />
                         <span>GitHub</span>
@@ -168,7 +168,7 @@ export function ProjectsSection() {
                       <button
                         type="button"
                         onClick={() => setSelectedProject(project)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-[#FAF6F0] hover:bg-accent-hover cursor-pointer"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-[#03050A] transition-colors hover:bg-accent-hover cursor-pointer"
                       >
                         <Layers className="h-3.5 w-3.5" />
                         <span>Details</span>

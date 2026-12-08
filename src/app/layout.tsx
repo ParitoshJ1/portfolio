@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
-import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -25,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Paritosh Jain — Mechanical Engineering, Autonomous UAVs & ML",
+  title: "Paritosh Jain — Deep-Space Observatory · Mechanical Engineering, UAVs & ML",
   description:
-    "Portfolio of Paritosh Jain, Mechanical Engineering undergraduate at IIT (BHU) working at the intersection of Aerospace/Drones, Machine Learning, and Astronomy.",
+    "Portfolio & interactive 3D Cosmos Observatory of Paritosh Jain, Mechanical Engineering undergraduate at IIT (BHU) working at the intersection of Aerospace/Drones, Machine Learning, and Astronomy.",
   keywords: [
     "Paritosh Jain",
     "IIT BHU",
@@ -36,7 +35,8 @@ export const metadata: Metadata = {
     "UAV",
     "Machine Learning",
     "Astronomy",
-    "Aero Modelling Club",
+    "Cosmos",
+    "Three.js",
   ],
 };
 
@@ -48,18 +48,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="antialiased selection:bg-accent selection:text-[#FAF6F0]">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
-          storageKey="pj-portfolio-theme"
-        >
-          {children}
-        </ThemeProvider>
+      <body className="bg-background text-primary antialiased">
+        {children}
       </body>
     </html>
   );

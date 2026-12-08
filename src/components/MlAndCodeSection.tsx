@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 
-// Deterministic editorial activity matrix (7 rows x 16 cols)
+// Deterministic editorial activity matrix (5 rows x 16 cols)
 const ACTIVITY_LEVELS = [
   1, 2, 0, 3, 2, 1, 0, 2, 3, 2, 1, 2, 3, 1, 2, 3,
   0, 1, 2, 2, 3, 1, 1, 0, 2, 3, 3, 2, 1, 2, 2, 1,
@@ -24,13 +24,13 @@ const ACTIVITY_LEVELS = [
 function levelClass(level: number) {
   switch (level) {
     case 3:
-      return "bg-accent";
+      return "bg-accent shadow-[0_0_8px_rgba(125,211,252,0.5)]";
     case 2:
-      return "bg-accent/60";
+      return "bg-violet/75";
     case 1:
-      return "bg-accent/25";
+      return "bg-accent/30";
     default:
-      return "bg-border/70";
+      return "bg-white/5";
   }
 }
 
@@ -44,11 +44,11 @@ export function MlAndCodeSection() {
   return (
     <section
       id="ml-code"
-      className="border-y border-border bg-surface/40 py-20 sm:py-24"
+      className="border-y border-border bg-[#040814]/45 py-20 backdrop-blur-[2px] sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
-          <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
+          <span className="font-mono text-xs font-medium uppercase tracking-widest text-violet">
             02 // LIVE ENGINEERING &amp; CODING
           </span>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
@@ -64,12 +64,12 @@ export function MlAndCodeSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.4 }}
-            className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 lg:col-span-7"
+            className="glass-panel flex flex-col justify-between rounded-2xl p-6 lg:col-span-7"
           >
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-accent">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-[#050A16]/80 text-accent">
                     <Github className="h-5 w-5" />
                   </div>
                   <div>
@@ -86,7 +86,7 @@ export function MlAndCodeSection() {
                   href={github.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-xs text-primary hover:border-accent hover:text-accent"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-[#050A16]/80 px-3 py-1.5 font-mono text-xs text-primary transition-colors hover:border-accent/60 hover:text-accent"
                 >
                   <span>Profile</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -94,15 +94,12 @@ export function MlAndCodeSection() {
               </div>
 
               {/* Stylized Activity Heatmap */}
-              <div className="mt-5 rounded-xl border border-border bg-background p-4">
+              <div className="mt-5 rounded-xl border border-border bg-[#050A16]/75 p-4">
                 <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-secondary">
                   <span>COMMIT CADENCE</span>
-                  <span>ACTIVE REPOS</span>
+                  <span className="text-accent">ACTIVE REPOS</span>
                 </div>
-                <div
-                  className="grid grid-cols-16 gap-1.5"
-                  aria-hidden="true"
-                >
+                <div className="grid grid-cols-16 gap-1.5" aria-hidden="true">
                   {ACTIVITY_LEVELS.map((lvl, idx) => (
                     <span
                       key={idx}
@@ -120,7 +117,7 @@ export function MlAndCodeSection() {
                     href={`${github.profileUrl}/${repo.name}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5 hover:border-accent"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-[#050A16]/75 px-3.5 py-2.5 transition-colors hover:border-accent/55"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -150,12 +147,12 @@ export function MlAndCodeSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.4, delay: 0.08 }}
-              className="flex flex-1 flex-col justify-between rounded-2xl border border-border bg-surface p-6"
+              className="glass-panel flex flex-1 flex-col justify-between rounded-2xl p-6"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-accent">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-[#050A16]/80 text-amber">
                       <Code2 className="h-5 w-5" />
                     </div>
                     <div>
@@ -171,7 +168,7 @@ export function MlAndCodeSection() {
                     href={leetcode.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-xs text-primary hover:border-accent hover:text-accent"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-[#050A16]/80 px-3 py-1.5 font-mono text-xs text-primary transition-colors hover:border-accent/60 hover:text-accent"
                   >
                     <span>Profile</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -197,7 +194,7 @@ export function MlAndCodeSection() {
                     {leetcode.languages.map((lang) => (
                       <span
                         key={lang}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-xs font-medium text-primary"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[#050A16]/80 px-2.5 py-1 font-mono text-xs font-medium text-primary"
                       >
                         <Terminal className="h-3 w-3 text-accent" />
                         {lang}
@@ -214,12 +211,12 @@ export function MlAndCodeSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.4, delay: 0.14 }}
-              className="flex flex-1 flex-col justify-between rounded-2xl border border-border bg-surface p-6"
+              className="glass-panel flex flex-1 flex-col justify-between rounded-2xl p-6"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-accent">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-[#050A16]/80 text-violet">
                       <Sparkles className="h-5 w-5" />
                     </div>
                     <div>
@@ -231,7 +228,7 @@ export function MlAndCodeSection() {
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                  <span className="rounded-md bg-amber-soft px-2.5 py-1 font-mono text-xs font-semibold text-amber">
                     Day {hundredDaysOfMl.currentDay}/{hundredDaysOfMl.totalDays}
                   </span>
                 </div>
@@ -240,21 +237,21 @@ export function MlAndCodeSection() {
                 <div className="mt-5">
                   <div className="mb-1.5 flex items-center justify-between font-mono text-[11px] text-secondary">
                     <span>PROGRESS</span>
-                    <span className="text-primary font-medium">{mlPercent}%</span>
+                    <span className="font-medium text-accent">{mlPercent}%</span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-border bg-background">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-border bg-[#050A16]/80">
                     <motion.div
                       initial={{ width: 0 }}
                       whileInView={{ width: `${mlPercent}%` }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.9, ease: "easeOut" }}
-                      className="h-full rounded-full bg-accent"
+                      className="h-full rounded-full bg-gradient-to-r from-[#7DD3FC] via-[#A78BFA] to-[#F59E0B]"
                     />
                   </div>
                 </div>
 
                 {/* Current Topic */}
-                <div className="mt-4 rounded-xl border border-border bg-background p-3">
+                <div className="mt-4 rounded-xl border border-border bg-[#050A16]/75 p-3">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-secondary">
                     Current Topic
                   </span>
@@ -268,7 +265,7 @@ export function MlAndCodeSection() {
                 href={hundredDaysOfMl.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-xs font-medium text-[#FAF6F0] hover:bg-accent-hover"
+                className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-[#03050A] transition-colors hover:bg-accent-hover"
               >
                 <span>Open ML Repository</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />

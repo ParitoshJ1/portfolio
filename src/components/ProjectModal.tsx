@@ -35,7 +35,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#03050A]/80 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-modal-title"
@@ -46,10 +46,10 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.22 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl"
+            className="glass-panel-strong relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-2xl shadow-black/70"
           >
             {/* Header Cover */}
-            <div className="relative h-52 w-full border-b border-border overflow-hidden">
+            <div className="relative h-52 w-full overflow-hidden border-b border-border">
               {project.image && project.image.trim() !== "" && !imgError ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -66,7 +66,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close project details"
-                className="absolute right-3.5 top-3.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/90 text-primary hover:border-accent hover:text-accent cursor-pointer"
+                className="absolute right-3.5 top-3.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-[#03050A]/80 text-primary backdrop-blur-md hover:border-accent hover:text-accent cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -78,7 +78,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 <span className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-medium text-accent">
                   {project.category}
                 </span>
-                <span className="rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-secondary">
+                <span className="rounded-md border border-border bg-[#050A16]/80 px-2.5 py-1 font-mono text-[11px] text-amber">
                   {project.status}
                 </span>
               </div>
@@ -120,7 +120,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 {project.techStack.map((tech) => (
                   <span
                     key={tech}
-                    className="rounded-md border border-border bg-background px-2.5 py-1 font-mono text-xs text-primary"
+                    className="rounded-md border border-border bg-[#050A16]/80 px-2.5 py-1 font-mono text-xs text-primary"
                   >
                     {tech}
                   </span>
@@ -132,7 +132,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-border bg-background px-4 py-2 text-xs font-medium text-secondary hover:text-primary cursor-pointer"
+                  className="rounded-lg border border-border bg-[#050A16]/80 px-4 py-2 text-xs font-medium text-secondary hover:text-primary cursor-pointer"
                 >
                   Close
                 </button>
@@ -140,7 +140,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-[#FAF6F0] hover:bg-accent-hover"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-[#03050A] hover:bg-accent-hover"
                 >
                   <Github className="h-3.5 w-3.5" />
                   <span>View on GitHub</span>
