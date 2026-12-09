@@ -10,7 +10,7 @@ export function ExperienceSection() {
     <section id="experience" className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12">
-          <span className="font-mono text-xs font-medium uppercase tracking-widest text-amber">
+          <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             03 // CAMPUS &amp; LAB EXPERIENCE
           </span>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
@@ -18,7 +18,7 @@ export function ExperienceSection() {
           </h2>
         </div>
 
-        <div className="relative space-y-6 before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-gradient-to-b before:from-accent/60 before:via-violet/50 before:to-transparent sm:before:left-[19px]">
+        <div className="relative space-y-6 before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-gradient-to-b before:from-accent/60 before:via-white/15 before:to-transparent sm:before:left-[19px]">
           {portfolioData.experience.map((item, idx) => (
             <motion.div
               key={item.id}
@@ -29,11 +29,11 @@ export function ExperienceSection() {
               className="relative pl-10 sm:pl-14"
             >
               {/* Timeline Node */}
-              <span className="absolute left-2 top-7 flex h-4 w-4 items-center justify-center rounded-full border-2 border-accent bg-[#03050A] shadow-[0_0_12px_rgba(125,211,252,0.5)] sm:left-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber" />
+              <span className="absolute left-2 top-7 flex h-4 w-4 items-center justify-center rounded-full border border-accent/70 bg-[#020308] sm:left-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
               </span>
 
-              <div className="glass-panel rounded-2xl p-6 transition-colors hover:border-accent/45 sm:p-7">
+              <div className="glass-panel rounded-2xl p-6 transition-colors hover:border-white/15 sm:p-7">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h3 className="font-display text-xl font-bold text-primary">
@@ -45,12 +45,12 @@ export function ExperienceSection() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-secondary">
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[#050A16]/75 px-2.5 py-1">
-                      <Calendar className="h-3 w-3 text-amber" />
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[#04060C] px-2.5 py-1">
+                      <Calendar className="h-3 w-3 text-accent" />
                       {item.period}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-accent" />
+                      <MapPin className="h-3 w-3 text-secondary" />
                       {item.location}
                     </span>
                   </div>
@@ -66,7 +66,7 @@ export function ExperienceSection() {
                       key={bIdx}
                       className="flex items-start gap-2.5 text-sm leading-relaxed text-secondary"
                     >
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
                       <span>{bullet}</span>
                     </li>
                   ))}
@@ -76,7 +76,7 @@ export function ExperienceSection() {
                   {item.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-border bg-[#050A16]/75 px-2.5 py-0.5 font-mono text-[11px] text-secondary"
+                      className="rounded-md border border-border bg-[#04060C] px-2.5 py-0.5 font-mono text-[11px] text-secondary"
                     >
                       {tag}
                     </span>

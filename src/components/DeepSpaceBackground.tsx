@@ -4,7 +4,6 @@ import * as React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-// Seeded PRNG for deterministic starfield layout
 function mulberry32(seed: number) {
   return function () {
     let t = (seed += 0x6d2b79f5);
@@ -14,146 +13,164 @@ function mulberry32(seed: number) {
   };
 }
 
-const STAR_VERTEX_SHADER = /* glsl */ `
+// Physically inspired pinpoint stars with subtle diffraction glint on brightest magnitudes
+const DEEPFIELD_STAR_VERTEX = /* glsl */ `
   attribute float aSize;
+  attribute float aBrightness;
   attribute float aPhase;
   attribute vec3 aColor;
+
   uniform float uTime;
   uniform float uPixelRatio;
+
   varying vec3 vColor;
-  varying float vTwinkle;
+  varying float vBrightness;
+  varying float vIsBright;
 
   void main() {
     vColor = aColor;
-    vTwinkle = 0.65 + 0.35 * sin(uTime * 1.4 + aPhase);
+    // Very restrained atmospheric-free scintillation
+    float subtleDrift = 0.88 + 0.12 * sin(uTime * 0.65 + aPhase);
+    vBrightness = aBrightness * subtleDrift;
+    vIsBright = step(2.6, aSize);
+
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aSize * uPixelRatio * (180.0 / max(-mvPosition.z, 1.0));
-    gl_PointSize = clamp(gl_PointSize, 1.0, 14.0);
+    gl_PointSize = aSize * uPixelRatio * (155.0 / max(-mvPosition.z, 2.0));
+    gl_PointSize = clamp(gl_PointSize, 0.9, 10.5);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
 
-const STAR_FRAGMENT_SHADER = /* glsl */ `
+const DEEPFIELD_STAR_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
-  varying float vTwinkle;
+  varying float vBrightness;
+  varying float vIsBright;
 
   void main() {
-    float dist = length(gl_PointCoord - vec2(0.5));
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float dist = length(uv);
     if (dist > 0.5) discard;
-    float core = smoothstep(0.5, 0.06, dist);
-    float halo = pow(1.0 - dist * 2.0, 2.2);
-    float alpha = (core * 0.85 + halo * 0.45) * vTwinkle;
+
+    // Razor-sharp Gaussian star PSF core
+    float core = exp(-dist * dist * 46.0);
+    float softHalo = exp(-dist * dist * 10.0) * 0.28;
+
+    // Ultra-delicate 4-point diffraction cross only on the rarest brightest stars
+    float spikeX = exp(-abs(uv.y) * 55.0) * exp(-abs(uv.x) * 7.5);
+    float spikeY = exp(-abs(uv.x) * 55.0) * exp(-abs(uv.y) * 7.5);
+    float spikes = (spikeX + spikeY) * 0.24 * vIsBright;
+
+    float alpha = clamp((core + softHalo + spikes) * vBrightness, 0.0, 1.0);
     gl_FragColor = vec4(vColor, alpha);
   }
 `;
 
-const NEBULA_VERTEX_SHADER = /* glsl */ `
+// Ultra-subtle volumetric Milky Way dust lane / deep-field haze
+const DUST_VERTEX = /* glsl */ `
   attribute float aSize;
   attribute vec3 aColor;
   attribute float aAlpha;
-  uniform float uTime;
+
   uniform float uPixelRatio;
+
   varying vec3 vColor;
   varying float vAlpha;
 
   void main() {
     vColor = aColor;
     vAlpha = aAlpha;
-    vec3 pos = position;
-    pos.x += sin(uTime * 0.08 + position.y * 0.25) * 0.6;
-    pos.y += cos(uTime * 0.06 + position.x * 0.2) * 0.45;
-    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uPixelRatio * (130.0 / max(-mvPosition.z, 2.0));
-    gl_PointSize = clamp(gl_PointSize, 6.0, 150.0);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uPixelRatio * (160.0 / max(-mvPosition.z, 4.0));
+    gl_PointSize = clamp(gl_PointSize, 12.0, 180.0);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
 
-const NEBULA_FRAGMENT_SHADER = /* glsl */ `
+const DUST_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
 
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
-    float falloff = pow(1.0 - dist * 2.0, 2.6);
+    float falloff = pow(1.0 - dist * 2.0, 3.0);
     gl_FragColor = vec4(vColor, falloff * vAlpha);
   }
 `;
 
-const PLANET_VERTEX_SHADER = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const PLANET_FRAGMENT_SHADER = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  void main() {
-    float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 3.0);
-    vec3 shadowBase = vec3(0.02, 0.04, 0.09);
-    vec3 cyanRim = vec3(0.49, 0.83, 0.99);
-    vec3 violetRim = vec3(0.65, 0.55, 0.98);
-    vec3 rimColor = mix(cyanRim, violetRim, smoothstep(-0.4, 0.8, vNormal.y));
-    vec3 finalColor = shadowBase + rimColor * fresnel * 0.85;
-    gl_FragColor = vec4(finalColor, 0.96);
-  }
-`;
-
-function MultiDepthStarfield({ isMobile }: { isMobile: boolean }) {
-  const count = isMobile ? 1300 : 2600;
+function RealisticDeepFieldStars({ isMobile }: { isMobile: boolean }) {
+  const groupRef = React.useRef<THREE.Group>(null);
+  const count = isMobile ? 1700 : 3800;
 
   const { geometry, material } = React.useMemo(() => {
-    const rand = mulberry32(4219);
+    const rand = mulberry32(7331);
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
+    const brightnesses = new Float32Array(count);
     const phases = new Float32Array(count);
 
-    const palette = [
-      new THREE.Color("#F8FAFC"), // Starlight white
-      new THREE.Color("#F8FAFC"),
-      new THREE.Color("#7DD3FC"), // Ice cyan (O/B star)
-      new THREE.Color("#BAE6FD"),
-      new THREE.Color("#A78BFA"), // Nebula violet
-      new THREE.Color("#F59E0B"), // Starlight amber (K/M star)
-    ];
+    // True blackbody spectral classes (restrained, realistic starlight tints)
+    const spectralOB = new THREE.Color("#D6E6FF"); // Pale O/B blue-white
+    const spectralAF = new THREE.Color("#F4F7FB"); // Crisp A/F white
+    const spectralG = new THREE.Color("#FFF6E5");  // Solar G warm-white
+    const spectralKM = new THREE.Color("#E7C39A"); // Subtle K/M pale amber
 
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;
-      positions[i3] = (rand() - 0.5) * 68;
-      positions[i3 + 1] = (rand() - 0.5) * 44;
-      positions[i3 + 2] = -64 + rand() * 78;
+      // 35% softly concentrated along a diagonal galactic plane, 65% isotropic deep field
+      const inGalacticPlane = rand() < 0.35;
+      if (inGalacticPlane) {
+        const u = (rand() - 0.5) * 90;
+        const scatter = (rand() + rand() + rand() - 1.5) * 8.5;
+        const tilt = 0.42;
+        positions[i3] = u * Math.cos(tilt) - scatter * Math.sin(tilt);
+        positions[i3 + 1] = u * Math.sin(tilt) + scatter * Math.cos(tilt);
+        positions[i3 + 2] = -74 + rand() * 82;
+      } else {
+        positions[i3] = (rand() - 0.5) * 86;
+        positions[i3 + 1] = (rand() - 0.5) * 58;
+        positions[i3 + 2] = -74 + rand() * 84;
+      }
 
-      const c = palette[Math.floor(rand() * palette.length)];
+      // Realistic astronomical magnitude distribution:
+      // many razor-sharp faint pinpoint stars, very few bright stars
+      const magRoll = rand();
+      const power = Math.pow(magRoll, 4.4);
+      sizes[i] = 0.65 + power * 3.1;
+      brightnesses[i] = 0.24 + Math.pow(magRoll, 2.1) * 0.76;
+      phases[i] = rand() * Math.PI * 2;
+
+      const tempRoll = rand();
+      const c =
+        tempRoll < 0.22
+          ? spectralOB
+          : tempRoll < 0.64
+          ? spectralAF
+          : tempRoll < 0.86
+          ? spectralG
+          : spectralKM;
+
       colors[i3] = c.r;
       colors[i3 + 1] = c.g;
       colors[i3 + 2] = c.b;
-
-      sizes[i] = 0.7 + Math.pow(rand(), 2.4) * 3.1;
-      phases[i] = rand() * Math.PI * 2;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
     geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute("aBrightness", new THREE.BufferAttribute(brightnesses, 1));
     geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
 
     const mat = new THREE.ShaderMaterial({
-      vertexShader: STAR_VERTEX_SHADER,
-      fragmentShader: STAR_FRAGMENT_SHADER,
+      vertexShader: DEEPFIELD_STAR_VERTEX,
+      fragmentShader: DEEPFIELD_STAR_FRAGMENT,
       uniforms: {
         uTime: { value: 0 },
-        uPixelRatio: { value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1 },
+        uPixelRatio: {
+          value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1,
+        },
       },
       transparent: true,
       depthWrite: false,
@@ -170,43 +187,56 @@ function MultiDepthStarfield({ isMobile }: { isMobile: boolean }) {
     };
   }, [geometry, material]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     material.uniforms.uTime.value = state.clock.getElapsedTime();
+    if (groupRef.current) {
+      // Slow, stately sidereal drift
+      groupRef.current.rotation.z += Math.min(delta, 0.05) * 0.0028;
+    }
   });
 
-  return <points geometry={geometry} material={material} />;
+  return (
+    <group ref={groupRef}>
+      <points geometry={geometry} material={material} />
+    </group>
+  );
 }
 
-function CosmicNebulaFog({ isMobile }: { isMobile: boolean }) {
-  const count = isMobile ? 160 : 340;
+function MilkyWayDustLane({ isMobile }: { isMobile: boolean }) {
+  const count = isMobile ? 90 : 180;
 
   const { geometry, material } = React.useMemo(() => {
-    const rand = mulberry32(9001);
+    const rand = mulberry32(4099);
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const alphas = new Float32Array(count);
 
-    const palette = [
-      new THREE.Color("#0D1B35"),
-      new THREE.Color("#1E3A8A"),
-      new THREE.Color("#4C1D95"),
-      new THREE.Color("#0E7490"),
+    // Muted, photorealistic deep-field haze tones (no neon blues/purples)
+    const tones = [
+      new THREE.Color("#1E293B"), // Cold slate dust
+      new THREE.Color("#273449"), // Faint deep-field silver-blue
+      new THREE.Color("#332920"), // Warm galactic dust lane
+      new THREE.Color("#1F2433"), // Obsidian shadow mist
     ];
 
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;
-      positions[i3] = (rand() - 0.5) * 62;
-      positions[i3 + 1] = (rand() - 0.5) * 38;
-      positions[i3 + 2] = -58 + rand() * 58;
+      const along = (rand() - 0.5) * 95;
+      const across = (rand() + rand() - 1.0) * 14;
+      const tilt = 0.42;
 
-      const c = palette[Math.floor(rand() * palette.length)];
+      positions[i3] = along * Math.cos(tilt) - across * Math.sin(tilt);
+      positions[i3 + 1] = along * Math.sin(tilt) + across * Math.cos(tilt);
+      positions[i3 + 2] = -68 + rand() * 34;
+
+      const c = tones[Math.floor(rand() * tones.length)];
       colors[i3] = c.r;
       colors[i3 + 1] = c.g;
       colors[i3 + 2] = c.b;
 
-      sizes[i] = 16 + rand() * 34;
-      alphas[i] = 0.035 + rand() * 0.065;
+      sizes[i] = 28 + rand() * 52;
+      alphas[i] = 0.018 + rand() * 0.032;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -216,11 +246,12 @@ function CosmicNebulaFog({ isMobile }: { isMobile: boolean }) {
     geo.setAttribute("aAlpha", new THREE.BufferAttribute(alphas, 1));
 
     const mat = new THREE.ShaderMaterial({
-      vertexShader: NEBULA_VERTEX_SHADER,
-      fragmentShader: NEBULA_FRAGMENT_SHADER,
+      vertexShader: DUST_VERTEX,
+      fragmentShader: DUST_FRAGMENT,
       uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1 },
+        uPixelRatio: {
+          value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1,
+        },
       },
       transparent: true,
       depthWrite: false,
@@ -237,72 +268,10 @@ function CosmicNebulaFog({ isMobile }: { isMobile: boolean }) {
     };
   }, [geometry, material]);
 
-  useFrame((state) => {
-    material.uniforms.uTime.value = state.clock.getElapsedTime();
-  });
-
   return <points geometry={geometry} material={material} />;
 }
 
-function DistantCelestialRing() {
-  const groupRef = React.useRef<THREE.Group>(null);
-  const ringRef = React.useRef<THREE.Mesh>(null);
-
-  const planetMaterial = React.useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: PLANET_VERTEX_SHADER,
-        fragmentShader: PLANET_FRAGMENT_SHADER,
-        transparent: true,
-      }),
-    []
-  );
-
-  React.useEffect(() => {
-    return () => {
-      planetMaterial.dispose();
-    };
-  }, [planetMaterial]);
-
-  useFrame((state) => {
-    const t = state.clock.getElapsedTime();
-    if (groupRef.current) {
-      groupRef.current.rotation.y = t * 0.03;
-    }
-    if (ringRef.current) {
-      ringRef.current.rotation.z = t * 0.025;
-    }
-  });
-
-  return (
-    <group ref={groupRef} position={[12, 4.8, -32]} rotation={[0.25, -0.3, -0.22]}>
-      {/* Planet Silhouette with Rim Glow */}
-      <mesh material={planetMaterial}>
-        <sphereGeometry args={[3.4, 36, 36]} />
-      </mesh>
-
-      {/* Primary Translucent Ring */}
-      <mesh ref={ringRef} rotation={[Math.PI / 2.25, 0, 0]}>
-        <ringGeometry args={[4.4, 6.9, 80]} />
-        <meshBasicMaterial
-          color="#7DD3FC"
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.14}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {/* Thin Amber Orbital Accent Ring */}
-      <mesh rotation={[Math.PI / 2.25, 0, 0]}>
-        <torusGeometry args={[5.8, 0.025, 8, 96]} />
-        <meshBasicMaterial color="#F59E0B" transparent opacity={0.32} />
-      </mesh>
-    </group>
-  );
-}
-
-function ScrollParallaxCamera({
+function ObservatoryScrollCamera({
   scrollRef,
   mouseRef,
 }: {
@@ -313,18 +282,18 @@ function ScrollParallaxCamera({
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const targetZ = 10 - scrollRef.current * 24;
-    const targetY = -scrollRef.current * 3.2 - mouseRef.current.y * 1.1;
-    const targetX = mouseRef.current.x * 1.65;
+    const targetZ = 10 - scrollRef.current * 18;
+    const targetY = -scrollRef.current * 2.1 - mouseRef.current.y * 0.65;
+    const targetX = mouseRef.current.x * 0.95;
 
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, dt * 2.8);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, dt * 2.4);
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, dt * 2.4);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, dt * 1.9);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, dt * 1.8);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, dt * 1.8);
 
     camera.lookAt(
-      mouseRef.current.x * 0.4,
-      -scrollRef.current * 2.5 - mouseRef.current.y * 0.35,
-      camera.position.z - 20
+      mouseRef.current.x * 0.25,
+      -scrollRef.current * 1.7 - mouseRef.current.y * 0.2,
+      camera.position.z - 22
     );
   });
 
@@ -371,12 +340,12 @@ export default function DeepSpaceBackground() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 nebula-backdrop"
+      className="pointer-events-none fixed inset-0 z-0 deepfield-backdrop"
       aria-hidden="true"
     >
       {mounted && (
         <Canvas
-          camera={{ position: [0, 0, 10], fov: 56, near: 0.1, far: 140 }}
+          camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 150 }}
           dpr={[1, 1.5]}
           gl={{
             alpha: true,
@@ -385,10 +354,9 @@ export default function DeepSpaceBackground() {
           }}
           style={{ background: "transparent" }}
         >
-          <ScrollParallaxCamera scrollRef={scrollRef} mouseRef={mouseRef} />
-          <CosmicNebulaFog isMobile={isMobile} />
-          <MultiDepthStarfield isMobile={isMobile} />
-          <DistantCelestialRing />
+          <ObservatoryScrollCamera scrollRef={scrollRef} mouseRef={mouseRef} />
+          <MilkyWayDustLane isMobile={isMobile} />
+          <RealisticDeepFieldStars isMobile={isMobile} />
         </Canvas>
       )}
     </div>

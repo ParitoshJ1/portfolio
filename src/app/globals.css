@@ -1,24 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #03050A;
-  --nebula-mid: #081020;
-  --nebula-deep: #0D1B35;
-  --surface: rgba(10, 18, 36, 0.55);
-  --surface-solid: #0A1224;
-  --surface-elevated: rgba(14, 25, 48, 0.72);
-  --border: rgba(148, 197, 255, 0.14);
-  --border-bright: rgba(125, 211, 252, 0.36);
-  --accent: #7DD3FC;
-  --accent-hover: #BAE6FD;
-  --accent-violet: #A78BFA;
-  --accent-amber: #F59E0B;
-  --accent-soft: rgba(125, 211, 252, 0.12);
-  --violet-soft: rgba(167, 139, 250, 0.14);
-  --amber-soft: rgba(245, 158, 11, 0.14);
-  --text-primary: #F8FAFC;
+  --bg: #020308;
+  --bg-deep: #060913;
+  --surface: rgba(8, 10, 16, 0.72);
+  --surface-solid: #080A10;
+  --surface-elevated: rgba(13, 17, 26, 0.84);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-bright: rgba(212, 163, 115, 0.34);
+  --accent: #D4A373;
+  --accent-hover: #E2B88C;
+  --accent-soft: rgba(212, 163, 115, 0.11);
+  --silver-soft: rgba(241, 245, 249, 0.06);
+  --text-primary: #F1F5F9;
   --text-secondary: #94A3B8;
-  --grid-line: rgba(148, 197, 255, 0.06);
+  --grid-line: rgba(255, 255, 255, 0.035);
 }
 
 @theme inline {
@@ -30,11 +26,7 @@
   --color-border-bright: var(--border-bright);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --color-violet: var(--accent-violet);
-  --color-amber: var(--accent-amber);
   --color-accent-soft: var(--accent-soft);
-  --color-violet-soft: var(--violet-soft);
-  --color-amber-soft: var(--amber-soft);
   --color-primary: var(--text-primary);
   --color-secondary: var(--text-secondary);
   --font-display: var(--font-space-grotesk), system-ui, sans-serif;
@@ -57,26 +49,27 @@ body {
   min-height: 100vh;
 }
 
-.nebula-backdrop {
+/* Photorealistic obsidian deep-field backdrop */
+.deepfield-backdrop {
   background:
-    radial-gradient(ellipse 80% 55% at 18% 12%, rgba(13, 27, 53, 0.85) 0%, transparent 65%),
-    radial-gradient(ellipse 65% 50% at 85% 22%, rgba(45, 27, 86, 0.35) 0%, transparent 62%),
-    radial-gradient(ellipse 75% 60% at 50% 88%, rgba(8, 16, 32, 0.92) 0%, transparent 70%),
-    linear-gradient(180deg, #03050A 0%, #081020 48%, #03050A 100%);
+    radial-gradient(ellipse 90% 60% at 72% 14%, rgba(16, 22, 36, 0.52) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 45% at 18% 76%, rgba(18, 16, 22, 0.4) 0%, transparent 65%),
+    linear-gradient(180deg, #020308 0%, #050811 52%, #020308 100%);
 }
 
+/* Matte obsidian glass cards with ultra-fine hairline borders */
 .glass-panel {
-  background: rgba(10, 18, 36, 0.55);
+  background: rgba(8, 10, 16, 0.72);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 197, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-panel-strong {
-  background: rgba(8, 14, 29, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 197, 255, 0.18);
+  background: rgba(6, 8, 13, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .editorial-grid {
@@ -86,39 +79,34 @@ body {
   background-size: 44px 44px;
 }
 
-/* Glowing Cosmos pill animation */
-@keyframes starlight-pulse {
-  0%, 100% {
-    box-shadow: 0 0 14px rgba(125, 211, 252, 0.24), inset 0 0 10px rgba(167, 139, 250, 0.12);
-  }
-  50% {
-    box-shadow: 0 0 22px rgba(167, 139, 250, 0.38), inset 0 0 14px rgba(125, 211, 252, 0.2);
-  }
-}
-
+/* Subtle celestial gold observatory shimmer */
 .cosmos-pill-glow {
-  animation: starlight-pulse 4s ease-in-out infinite;
+  box-shadow: 0 0 18px rgba(212, 163, 115, 0.14), inset 0 0 12px rgba(212, 163, 115, 0.06);
 }
 
-/* Custom thin space scrollbar */
+.cosmos-pill-glow:hover {
+  box-shadow: 0 0 24px rgba(212, 163, 115, 0.24), inset 0 0 14px rgba(212, 163, 115, 0.12);
+}
+
+/* Thin matte scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #03050A;
+  background: #020308;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 197, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(125, 211, 252, 0.45);
+  background: rgba(212, 163, 115, 0.45);
 }
 
 ::selection {
-  background-color: rgba(125, 211, 252, 0.28);
-  color: #F8FAFC;
+  background-color: rgba(212, 163, 115, 0.26);
+  color: #F1F5F9;
 }

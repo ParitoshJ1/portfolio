@@ -11,7 +11,7 @@ import {
   Linkedin,
   Code2,
   Instagram,
-  Sparkles,
+  Telescope,
 } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 
@@ -72,7 +72,7 @@ export function ContactFooter() {
   return (
     <footer
       id="contact"
-      className="border-t border-border bg-[#03050A]/60 py-16 backdrop-blur-sm sm:py-20"
+      className="border-t border-border bg-[#020308]/75 py-16 backdrop-blur-sm sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="glass-panel rounded-2xl p-8 sm:p-10">
@@ -95,16 +95,16 @@ export function ContactFooter() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href="/cosmos"
-                  className="inline-flex items-center gap-2 rounded-xl border border-violet/40 bg-violet-soft px-4 py-3 font-mono text-xs font-medium text-primary transition-all hover:border-violet/80 hover:bg-violet/25"
+                  className="inline-flex items-center gap-2 rounded-xl border border-accent/35 bg-accent-soft px-4 py-3 font-mono text-xs font-medium text-primary transition-colors hover:border-accent/75 hover:bg-accent/20"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber" />
-                  <span>Visit /cosmos ✦</span>
+                  <Telescope className="h-3.5 w-3.5 text-accent" />
+                  <span>Open /cosmos ✦</span>
                 </Link>
 
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-[#03050A] shadow-[0_0_24px_rgba(125,211,252,0.28)] transition-all hover:bg-accent-hover cursor-pointer"
+                  className="inline-flex items-center gap-2.5 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-[#020308] transition-colors hover:bg-white cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -135,7 +135,7 @@ export function ContactFooter() {
                   target={external ? "_blank" : undefined}
                   rel={external ? "noopener noreferrer" : undefined}
                   aria-label={label}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-[#050A16]/80 px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent/60 hover:text-accent"
+                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-[#04060C] px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-white/25 hover:text-accent"
                 >
                   <Icon className="h-4 w-4" />
                   <span>{label}</span>
@@ -160,9 +160,9 @@ export function ContactFooter() {
             transition={{ duration: 0.2 }}
             role="status"
             aria-live="polite"
-            className="glass-panel-strong fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl border border-accent/60 px-4 py-3 font-mono text-xs font-medium text-primary shadow-2xl"
+            className="glass-panel-strong fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl border border-accent/50 px-4 py-3 font-mono text-xs font-medium text-primary shadow-2xl"
           >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[#03050A]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[#020308]">
               <Check className="h-3 w-3" />
             </span>
             <span>Copied {personal.email} to clipboard</span>

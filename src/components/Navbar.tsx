@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FileText, Menu, X, Sparkles } from "lucide-react";
+import { FileText, Menu, X, Compass } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 
 const navLinks = [
@@ -16,12 +16,12 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-[#03050A]/65 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-[#020308]/78 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Mark */}
         <a
           href="#about"
-          className="group flex items-center gap-1 font-display text-xl font-bold tracking-tight text-primary"
+          className="group flex items-center gap-0.5 font-display text-xl font-bold tracking-tight text-primary"
         >
           <span>PJ</span>
           <span className="text-accent transition-transform duration-200 group-hover:scale-125">
@@ -44,13 +44,13 @@ export function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2.5">
-          {/* Glowing Cosmos Pill Link */}
+          {/* Observatory Cosmos Pill Link */}
           <Link
             href="/cosmos"
-            className="cosmos-pill-glow group inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-gradient-to-r from-[#7DD3FC]/15 via-[#A78BFA]/20 to-[#F59E0B]/15 px-3.5 py-1.5 font-mono text-xs font-medium tracking-wide text-primary transition-all hover:border-accent/80 hover:from-[#7DD3FC]/25 hover:to-[#A78BFA]/30"
+            className="cosmos-pill-glow group inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-1.5 font-mono text-xs font-medium tracking-wide text-primary transition-all hover:border-accent/75 hover:bg-accent/15"
           >
             <span>Cosmos</span>
-            <span className="text-amber transition-transform duration-300 group-hover:rotate-45">
+            <span className="text-accent transition-transform duration-300 group-hover:rotate-45">
               ✦
             </span>
           </Link>
@@ -59,7 +59,7 @@ export function Navbar() {
             href={portfolioData.personal.resumeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2 font-mono text-xs font-medium tracking-wide text-primary transition-colors hover:border-accent/60 hover:text-accent"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2 font-mono text-xs font-medium tracking-wide text-primary transition-colors hover:border-white/25"
           >
             <FileText className="h-3.5 w-3.5 text-accent" />
             <span>Resume</span>
@@ -79,14 +79,14 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="border-t border-border bg-[#050914]/95 px-4 py-4 backdrop-blur-xl md:hidden">
+        <div className="border-t border-border bg-[#04060D]/95 px-4 py-4 backdrop-blur-xl md:hidden">
           <nav className="flex flex-col gap-2.5" aria-label="Mobile navigation">
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-secondary hover:bg-surface hover:text-primary"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-secondary hover:bg-white/5 hover:text-primary"
               >
                 {link.label}
               </a>
@@ -94,10 +94,10 @@ export function Navbar() {
             <Link
               href="/cosmos"
               onClick={() => setMobileOpen(false)}
-              className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/15 px-4 py-2.5 font-mono text-xs font-medium text-primary"
+              className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-accent/35 bg-accent/10 px-4 py-2.5 font-mono text-xs font-medium text-primary"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber" />
-              <span>Explore Cosmos ✦</span>
+              <Compass className="h-3.5 w-3.5 text-accent" />
+              <span>Enter Cosmos Observatory ✦</span>
             </Link>
             <a
               href={portfolioData.personal.resumeUrl}
