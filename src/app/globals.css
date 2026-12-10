@@ -8,18 +8,18 @@
   --font-syne: "Syne";
   --bg: #020308;
   --bg-deep: #060913;
-  --surface: rgba(8, 10, 16, 0.72);
+  --surface: rgba(8, 10, 16, 0.58);
   --surface-solid: #080A10;
-  --surface-elevated: rgba(13, 17, 26, 0.84);
-  --border: rgba(255, 255, 255, 0.08);
+  --surface-elevated: rgba(13, 17, 26, 0.78);
+  --border: rgba(255, 255, 255, 0.06);
   --border-bright: rgba(212, 163, 115, 0.34);
   --accent: #D4A373;
   --accent-hover: #E2B88C;
   --accent-soft: rgba(212, 163, 115, 0.11);
-  --silver-soft: rgba(241, 245, 249, 0.06);
+  --silver-soft: rgba(241, 245, 249, 0.05);
   --text-primary: #F1F5F9;
   --text-secondary: #94A3B8;
-  --grid-line: rgba(255, 255, 255, 0.035);
+  --grid-line: rgba(255, 255, 255, 0.03);
 }
 
 @theme inline {
@@ -50,31 +50,40 @@ body {
   background-color: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: 0.005em;
   overflow-x: hidden;
   min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 /* Photorealistic obsidian deep-field backdrop */
 .deepfield-backdrop {
   background:
-    radial-gradient(ellipse 90% 60% at 72% 14%, rgba(16, 22, 36, 0.52) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 45% at 18% 76%, rgba(18, 16, 22, 0.4) 0%, transparent 65%),
+    radial-gradient(ellipse 90% 60% at 72% 14%, rgba(16, 22, 36, 0.5) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 45% at 18% 76%, rgba(18, 16, 22, 0.36) 0%, transparent 65%),
     linear-gradient(180deg, #020308 0%, #050811 52%, #020308 100%);
 }
 
-/* Matte obsidian glass cards with ultra-fine hairline borders */
+/* Soft translucent obsidian surfaces (no heavy boxy outlines) */
 .glass-panel {
-  background: rgba(8, 10, 16, 0.72);
+  background: rgba(8, 10, 16, 0.58);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .glass-panel-strong {
-  background: rgba(6, 8, 13, 0.9);
+  background: rgba(6, 8, 13, 0.88);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .editorial-grid {

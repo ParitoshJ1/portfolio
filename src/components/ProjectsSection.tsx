@@ -1,16 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Github, ArrowUpRight, FileText } from "lucide-react";
 import { portfolioData, type Project } from "@/data/portfolio";
 import { ProjectPlaceholderSVG } from "./ProjectPlaceholderSVG";
 import { TiltCard } from "./TiltCard";
 import { TechnicalBriefDrawer } from "./TechnicalBriefDrawer";
+import { Reveal } from "./MotionPrimitives";
 
 function ProjectCover({ project }: { project: Project }) {
   const [imgError, setImgError] = React.useState(false);
-  const hasImage = Boolean(project.image && project.image.trim() !== "" && !imgError);
+  const hasImage = Boolean(
+    project.image && project.image.trim() !== "" && !imgError
+  );
 
   if (hasImage) {
     return (
@@ -29,7 +32,11 @@ function ProjectCover({ project }: { project: Project }) {
 
 export function ProjectsSection() {
   const [activeCategory, setActiveCategory] = React.useState<string>("All");
-  const [selectedProject, setSelectedProject] = React.useState<Project | null>(null);
+  const [selectedProject, setSelectedProject] = React.useState<Project | null>(
+    null
+  );
+  const [hoveredTech, setHoveredTech] = React.useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const filteredProjects =
     activeCategory === "All"
@@ -37,79 +44,111 @@ export function ProjectsSection() {
       : portfolioData.projects.filter((p) => p.category === activeCategory);
 
   return (
-    <section id="projects" className="py-20 sm:py-24">
+    <section id="projects" className="py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Section Heading */}
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
-              01 // SELECTED ENGINEERING WORK
-            </span>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-              Featured Projects
-            </h2>
-          </div>
+        {/* Unboxed Open Section Header */}
+        <Reveal>
+          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+            <div>
+              <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
+                01 // Selected Engineering Work
+              </span>
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+                Featured Projects
+              </h2>
+              <p className="mt-4 max-w-[62ch] text-base leading-[1.7] text-secondary">
+                Hardware builds, experimental fluid mechanics, and machine
+                learning pipelines—hover any stack tag to highlight matching
+                work.
+              </p>
+            </div>
 
-          {/* Animated Filter Pill Tabs */}
-          <div
-            className="glass-panel inline-flex flex-wrap gap-1.5 rounded-xl p-1.5"
-            role="tablist"
-            aria-label="Filter projects by category"
-          >
-            {portfolioData.projectCategories.map((category) => {
-              const isActive = activeCategory === category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveCategory(category)}
-                  className={`relative rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium cursor-pointer transition-colors ${
-                    isActive
-                      ? "font-semibold text-[#020308]"
-                      : "text-secondary hover:text-primary"
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="activeProjectTab"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-primary"
-                    />
-                  )}
-                  <span className="relative z-10">{category}</span>
-                </button>
-              );
-            })}
+            {/* Clean Filter Pill Tabs */}
+            <div
+              className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/[0.06] bg-[#080A10]/60 p-1.5 backdrop-blur-md"
+              role="tablist"
+              aria-label="Filter projects by category"
+            >
+              {portfolioData.projectCategories.map((category) => {
+                const isActive = activeCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveCategory(category)}
+                    className={`relative rounded-full px-3.5 py-1.5 font-mono text-xs font-medium cursor-pointer transition-colors ${
+                      isActive
+                        ? "font-semibold text-[#020308]"
+                        : "text-secondary hover:text-primary"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="activeProjectTab"
+                        transition={
+                          prefersReduced
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 420, damping: 32 }
+                        }
+                        className="absolute inset-0 rounded-full bg-primary"
+                      />
+                    )}
+                    <span className="relative z-10">{category}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Reveal>
 
-        {/* Project Cards Grid */}
+        {/* Breathable 2-Column Project Grid */}
         <motion.div
-          layout
-          className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2"
+          layout={!prefersReduced}
+          className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10"
         >
           <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project) => {
-              const hasGithub = Boolean(project.githubUrl && project.githubUrl.trim() !== "");
+            {filteredProjects.map((project, idx) => {
+              const hasGithub = Boolean(
+                project.githubUrl && project.githubUrl.trim() !== ""
+              );
+              const matchesHoveredTech =
+                !hoveredTech ||
+                project.techStack.some(
+                  (t) => t.toLowerCase() === hoveredTech.toLowerCase()
+                );
 
               return (
                 <motion.div
                   key={project.id}
-                  layout
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.28 }}
+                  layout={!prefersReduced}
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{
+                    duration: 0.38,
+                    delay: idx * 0.05,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className={`transition-opacity duration-250 ${
+                    matchesHoveredTech ? "opacity-100" : "opacity-40"
+                  }`}
                 >
-                  <TiltCard className="glass-panel group flex h-full flex-col overflow-hidden rounded-2xl">
+                  <TiltCard
+                    className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#080A10]/60 backdrop-blur-md transition-colors duration-300 ${
+                      hoveredTech && matchesHoveredTech
+                        ? "border-accent/45"
+                        : "border-white/[0.06]"
+                    }`}
+                  >
                     {/* Cover Visual / Blueprint SVG Fallback */}
-                    <div className="relative h-48 w-full overflow-hidden border-b border-border">
+                    <div className="relative h-52 w-full overflow-hidden border-b border-white/[0.06]">
                       <ProjectCover project={project} />
 
-                      {/* Status Pill Overlay */}
-                      <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-border bg-[#020308]/85 px-2.5 py-1 font-mono text-[10px] font-medium text-primary backdrop-blur-md">
+                      {/* Minimal Status Indicator */}
+                      <div className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#020308]/80 px-3 py-1 font-mono text-[10px] font-medium text-primary backdrop-blur-md">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
                             project.status === "Active"
@@ -123,66 +162,83 @@ export function ProjectsSection() {
                       </div>
                     </div>
 
-                    {/* Card Body */}
-                    <div className="relative z-20 flex flex-1 flex-col p-6">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
-                          {project.category}
-                        </span>
-                        <span className="truncate font-mono text-[11px] text-secondary">
+                    {/* Generous Card Body */}
+                    <div className="relative z-20 flex flex-1 flex-col p-7 sm:p-8">
+                      <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                        <span className="text-accent">{project.category}</span>
+                        <span className="truncate text-secondary">
                           {project.metrics[0]?.value}
                         </span>
                       </div>
 
-                      <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-primary transition-colors group-hover:text-accent">
+                      <h3 className="mt-3 font-display text-2xl font-bold tracking-tight text-primary transition-colors group-hover:text-accent">
                         {project.title}
                       </h3>
-                      <p className="mt-0.5 font-mono text-[11px] text-secondary">
+                      <p className="mt-1 font-mono text-xs text-secondary/85">
                         {project.affiliation}
                       </p>
 
-                      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-secondary">
+                      <p className="mt-4 max-w-[62ch] text-[15.5px] leading-[1.7] text-secondary">
                         {project.summary}
                       </p>
 
-                      {/* Tech Stack Pills */}
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {project.techStack.map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-md border border-border bg-[#04060C]/90 px-2 py-0.5 font-mono text-[11px] text-secondary"
-                          >
-                            {tech}
-                          </span>
-                        ))}
+                      {/* Interactive Skill / Stack Pills */}
+                      <div className="mt-6 flex flex-wrap gap-2">
+                        {project.techStack.map((tech) => {
+                          const isTechActive =
+                            hoveredTech?.toLowerCase() === tech.toLowerCase();
+                          return (
+                            <button
+                              key={tech}
+                              type="button"
+                              onMouseEnter={() => setHoveredTech(tech)}
+                              onMouseLeave={() => setHoveredTech(null)}
+                              onFocus={() => setHoveredTech(tech)}
+                              onBlur={() => setHoveredTech(null)}
+                              onClick={() =>
+                                setHoveredTech((prev) =>
+                                  prev === tech ? null : tech
+                                )
+                              }
+                              className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-all duration-200 cursor-pointer ${
+                                isTechActive
+                                  ? "-translate-y-0.5 border-accent/60 bg-accent/15 text-primary shadow-[0_0_14px_rgba(212,163,115,0.22)]"
+                                  : "border-white/[0.07] bg-white/[0.02] text-secondary hover:-translate-y-0.5 hover:border-accent/40 hover:text-primary"
+                              }`}
+                            >
+                              {tech}
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      {/* Strict Conditional Actions: Omit GitHub when no githubUrl */}
-                      <div className="mt-6 flex items-center gap-2.5 border-t border-border pt-4">
+                      {/* Tactile Conditional Actions */}
+                      <div className="mt-8 flex items-center gap-3 border-t border-white/[0.06] pt-6">
                         {hasGithub && project.githubUrl && (
                           <a
                             href={project.githubUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-[#04060C]/90 px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-white/25"
+                            className="group/btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
                           >
                             <Github className="h-3.5 w-3.5" />
                             <span>GitHub</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
                           </a>
                         )}
 
                         <button
                           type="button"
                           onClick={() => setSelectedProject(project)}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`group/btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                             hasGithub
                               ? "bg-primary text-[#020308] hover:bg-white"
-                              : "border border-accent/40 bg-accent-soft text-primary hover:border-accent/80 hover:bg-accent/20"
+                              : "border border-accent/40 bg-accent/10 text-primary hover:border-accent/75 hover:bg-accent/20"
                           }`}
                         >
                           <FileText className="h-3.5 w-3.5 text-current" />
                           <span>Technical Brief</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
+                          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
                         </button>
                       </div>
                     </div>

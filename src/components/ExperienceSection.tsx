@@ -1,89 +1,80 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
 import { MapPin, Calendar } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
+import { Reveal } from "./MotionPrimitives";
 
 export function ExperienceSection() {
   return (
-    <section id="experience" className="py-20 sm:py-24">
+    <section id="experience" className="py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-12">
-          <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
-            03 // CAMPUS &amp; LAB EXPERIENCE
-          </span>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-            Clubs &amp; Research
-          </h2>
-        </div>
+        <Reveal>
+          <div className="mb-16">
+            <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
+              03 // Campus &amp; Lab Experience
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+              Clubs &amp; Research
+            </h2>
+          </div>
+        </Reveal>
 
-        <div className="relative space-y-6 before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-gradient-to-b before:from-accent/60 before:via-white/15 before:to-transparent sm:before:left-[19px]">
+        {/* Open, Unboxed Editorial Timeline Directly on Deep Space */}
+        <div className="divide-y divide-white/[0.06]">
           {portfolioData.experience.map((item, idx) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4, delay: idx * 0.08 }}
-              className="relative pl-10 sm:pl-14"
-            >
-              {/* Timeline Node */}
-              <span className="absolute left-2 top-7 flex h-4 w-4 items-center justify-center rounded-full border border-accent/70 bg-[#020308] sm:left-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              </span>
-
-              <div className="glass-panel rounded-2xl p-6 transition-colors hover:border-white/15 sm:p-7">
-                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-primary">
-                      {item.organization}
-                    </h3>
-                    <p className="mt-0.5 text-sm font-medium text-accent">
-                      {item.role}
-                    </p>
+            <Reveal key={item.id} delay={idx * 0.08}>
+              <article className="grid grid-cols-1 gap-6 py-10 first:pt-0 last:pb-0 lg:grid-cols-12 lg:gap-10">
+                {/* Left Column: Period & Location */}
+                <div className="lg:col-span-4">
+                  <div className="flex items-center gap-2 font-mono text-xs text-accent">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>{item.period}</span>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-secondary">
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[#04060C] px-2.5 py-1">
-                      <Calendar className="h-3 w-3 text-accent" />
-                      {item.period}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-secondary" />
-                      {item.location}
-                    </span>
+                  <div className="mt-2 flex items-center gap-2 font-mono text-xs text-secondary">
+                    <MapPin className="h-3.5 w-3.5 text-secondary/70" />
+                    <span>{item.location}</span>
                   </div>
                 </div>
 
-                <p className="mt-4 text-sm leading-relaxed text-secondary">
-                  {item.summary}
-                </p>
+                {/* Right Column: Role, Summary & Highlights */}
+                <div className="lg:col-span-8">
+                  <h3 className="font-display text-2xl font-bold text-primary">
+                    {item.organization}
+                  </h3>
+                  <p className="mt-1 text-base font-medium text-accent">
+                    {item.role}
+                  </p>
 
-                <ul className="mt-4 space-y-2">
-                  {item.bullets.map((bullet, bIdx) => (
-                    <li
-                      key={bIdx}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-secondary"
-                    >
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                  <p className="mt-4 max-w-[62ch] text-base leading-[1.7] text-secondary">
+                    {item.summary}
+                  </p>
 
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {item.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md border border-border bg-[#04060C] px-2.5 py-0.5 font-mono text-[11px] text-secondary"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                  <ul className="mt-5 space-y-3">
+                    {item.bullets.map((bullet, bIdx) => (
+                      <li
+                        key={bIdx}
+                        className="flex max-w-[62ch] items-start gap-3 text-[15.5px] leading-[1.7] text-secondary"
+                      >
+                        <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {item.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1 font-mono text-[11px] text-secondary"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>
