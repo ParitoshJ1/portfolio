@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 :root {
+  --font-space-grotesk: "Space Grotesk";
+  --font-inter: "Inter";
+  --font-jetbrains-mono: "JetBrains Mono";
+  --font-cormorant: "Cormorant Garamond";
+  --font-syne: "Syne";
   --bg: #020308;
   --bg-deep: #060913;
   --surface: rgba(8, 10, 16, 0.72);
