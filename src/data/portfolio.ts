@@ -9,9 +9,18 @@ export type ProjectCategory =
   | "Fluid Mechanics"
   | "ML & Astronomy";
 
-export type ProjectPlaceholderType = "uav" | "fluid" | "astronomy" | "glider";
+export type ProjectPlaceholderType =
+  | "uav"
+  | "indoor-slam"
+  | "fluid"
+  | "astronomy"
+  | "glider";
 
-export type ProjectStatus = "Active" | "Completed" | "In Progress";
+export type ProjectStatus =
+  | "Active"
+  | "Completed"
+  | "In Progress"
+  | "Simulation Complete";
 
 export interface TechnicalBrief {
   overview: string;
@@ -38,6 +47,10 @@ export interface Project {
   /** Optional: Omit or leave undefined for hardware/lab projects with no public repo.
    *  When omitted, the GitHub button is completely hidden and Technical Brief is shown. */
   githubUrl?: string;
+  /** Mark true for private competition/research repos (displays lock badge + tooltip) */
+  githubPrivate?: boolean;
+  githubLabel?: string;
+  githubTooltip?: string;
   liveUrl?: string;
   technicalBrief?: TechnicalBrief;
 }
@@ -101,13 +114,81 @@ export const portfolioData = {
 
   projects: [
     {
+      id: "nidar-airmouse-team-netra",
+      title: "NIDAR AirMouse — Autonomous GPS-Denied Indoor Drone",
+      affiliation: "Team Netra · NIDAR (MeitY & Drone Federation India · SwaYaan)",
+      category: "Aerospace & Drones",
+      status: "Simulation Complete",
+      summary:
+        "Autonomous indoor SLAM, obstacle avoidance, and survivor localisation drone navigating a 15m × 15m GPS-denied earthquake maze in ROS 2 / Gazebo with zero manual overrides.",
+      techStack: [
+        "ROS 2",
+        "Gazebo",
+        "Indoor SLAM",
+        "2D Occupancy Grid",
+        "Obstacle Avoidance",
+        "Failsafe / Abort",
+      ],
+      metrics: [
+        { label: "ARENA", value: "15m × 15m Maze" },
+        { label: "MISSION", value: "≤30 min · 0 Manual" },
+      ],
+      image: "",
+      placeholderType: "indoor-slam",
+      githubUrl: "https://github.com/ParitoshJ1/Team-Netra",
+      githubPrivate: true,
+      githubLabel: "Private Repo · Team Netra",
+      githubTooltip:
+        "Private NIDAR competition repository (Team Netra). Open the Technical Brief drawer for full mission specs & SLAM architecture.",
+      technicalBrief: {
+        overview:
+          "Developed by Team Netra for the National Innovation Challenge for Drone Application & Research (NIDAR — MeitY & Drone Federation India under the SwaYaan Initiative): the Autonomous GPS-Denied Indoor Search, Mapping & Survivor Localisation Challenge. Full autonomous mission simulation completed in ROS 2 and Gazebo.",
+        specs: [
+          {
+            label: "Challenge Track",
+            value: "NIDAR AirMouse (MeitY & DFI · SwaYaan Initiative)",
+          },
+          {
+            label: "Arena Geometry",
+            value: "15m × 15m GPS-Denied Earthquake Maze (8 ft ceiling)",
+          },
+          {
+            label: "Passage & Rooms",
+            value: "≥1m Corridors · 2m × 2m Enclosed Rooms",
+          },
+          {
+            label: "Target Objectives",
+            value: "Locate & Tag up to 6 Survivors + 2D Occupancy Map",
+          },
+          {
+            label: "Autonomy Constraint",
+            value: "≤30 min Full Search + Entry-Point Exit · Zero Manual Overrides",
+          },
+          {
+            label: "Simulation Stack",
+            value: "ROS 2 · Gazebo · Indoor SLAM · Failsafe / Abort State Machine",
+          },
+        ],
+        methodology: [
+          "Architected a fully autonomous GPS-denied exploration pipeline performing real-time indoor SLAM and 2D occupancy grid mapping across tight ≥1m corridors and 2m × 2m rooms under an 8 ft vertical ceiling.",
+          "Integrated reactive local obstacle avoidance and frontier-driven path planning to traverse collapsed-structure debris without manual waypoint overrides.",
+          "Built a survivor detection and spatial tagging pipeline capable of localizing up to 6 survivors on the live map, followed by autonomous return-to-entry exit routing within the 30-minute window.",
+          "Implemented deterministic failsafe and abort state-machine logic verified end-to-end inside a realistic ROS 2 / Gazebo indoor disaster arena.",
+        ],
+        outcomes: [
+          "Full mission simulation completed: autonomous entry, complete 15m × 15m maze mapping, multi-survivor localization, and verified autonomous egress back through the entry portal.",
+          "Cleanly separated perception, SLAM, planning, and safety-override nodes ready for onboard companion-computer hardware deployment.",
+        ],
+      },
+    },
+    {
       id: "autonomous-uav-detection",
-      title: "Aerial Human Detection & Autonomous UAV",
-      affiliation: "Aero Modelling Club · IIT (BHU)",
+      title: "NIDAR RescueSwarm — Aerial Human Detection & Autonomous UAV",
+      affiliation: "Aero Modelling Club (AMC) · IIT (BHU)",
       category: "Aerospace & Drones",
       status: "Active",
       summary:
-        "S500 quadcopter integration with Pixhawk v2.4.8, OpenCV aerial human detection, and ROS 2 / Gazebo simulation (NIDAR RescueSwarm architecture).",
+        "S500 quadcopter integration with Pixhawk v2.4.8, OpenCV aerial human detection, and ROS 2 / Gazebo simulation under the NIDAR RescueSwarm architecture.",
       techStack: [
         "S500 Frame",
         "Pixhawk v2.4.8",
@@ -120,13 +201,12 @@ export const portfolioData = {
         { label: "AIRFRAME", value: "S500 · PX4" },
         { label: "ARCH", value: "RescueSwarm" },
       ],
-      image: "", // Drop photo in public/images/ and set "/images/uav.jpg"
+      image: "",
       placeholderType: "uav",
       githubUrl: "https://github.com/ParitoshJ1/Autonomous-Drones-SoC",
-      // Verify/edit these pre-filled technical specs anytime
       technicalBrief: {
         overview:
-          "Autonomous search-and-rescue multi-rotor platform built under the Aero Modelling Club (IIT BHU) following the NIDAR RescueSwarm mission architecture—combining hardware avionics integration with onboard computer vision and ROS 2 / Gazebo SITL simulation.",
+          "Autonomous outdoor search-and-rescue multi-rotor platform built under the Aero Modelling Club (AMC), IIT (BHU) following the NIDAR RescueSwarm mission architecture—combining hardware avionics integration with onboard computer vision and ROS 2 / Gazebo SITL simulation.",
         specs: [
           { label: "Airframe", value: "S500 Quadcopter Platform" },
           { label: "Flight Controller", value: "Pixhawk v2.4.8 (MAVLink)" },
@@ -165,10 +245,9 @@ export const portfolioData = {
         { label: "STAGES", value: "4-Stage Cooler" },
         { label: "POROSITY", value: "~0.42 Bench" },
       ],
-      image: "", // Drop photo in public/images/ and set "/images/filtration.jpg"
+      image: "",
       placeholderType: "fluid",
       // Intentionally no githubUrl — hardware/lab project opens Technical Brief drawer
-      // Verify/edit these pre-filled technical specs anytime
       technicalBrief: {
         overview:
           "Experimental fluid mechanics instrumentation project modeled on a 4-stage Blue Star hostel water cooler filtration line, continuously measuring differential pressure (ΔP) and volumetric flow rate to quantify filter fouling and predict maintenance cycles.",
@@ -194,7 +273,7 @@ export const portfolioData = {
     {
       id: "astronomy-ml-pipeline",
       title: "Astronomy ML Pipeline & 100 Days of ML",
-      affiliation: "Independent Research & Open Source",
+      affiliation: "Independent Open Source",
       category: "ML & Astronomy",
       status: "In Progress",
       summary:
@@ -204,7 +283,7 @@ export const portfolioData = {
         { label: "REPO", value: "ml-astro-workspace" },
         { label: "EVAL", value: "PR-AUC / F1" },
       ],
-      image: "", // Drop photo in public/images/ and set "/images/astronomy-ml.jpg"
+      image: "",
       placeholderType: "astronomy",
       githubUrl: "https://github.com/ParitoshJ1/ml-astro-workspace",
       technicalBrief: {
@@ -231,7 +310,7 @@ export const portfolioData = {
     {
       id: "hand-launched-glider",
       title: "Hand-Launched Free-Flight Glider",
-      affiliation: "Aero Modelling Club · IIT (BHU)",
+      affiliation: "Aero Modelling Club (AMC) · IIT (BHU)",
       category: "Aerospace & Drones",
       status: "Completed",
       summary:
@@ -247,13 +326,12 @@ export const portfolioData = {
         { label: "WINGSPAN", value: "80 cm Tapered" },
         { label: "FUSELAGE", value: "60 cm Non-RC" },
       ],
-      image: "", // Drop photo in public/images/ and set "/images/glider.jpg"
+      image: "",
       placeholderType: "glider",
       // Intentionally no githubUrl — physical aero build opens Technical Brief drawer
-      // Verify/edit these pre-filled technical specs anytime
       technicalBrief: {
         overview:
-          "Unpowered, hand-launched non-RC free-flight glider engineered and built at the Aero Modelling Club (IIT BHU), focusing on low-Reynolds-number aerodynamic sizing, lightweight low-cost fabrication, and empirical longitudinal stability tuning.",
+          "Unpowered, hand-launched non-RC free-flight glider engineered and built at the Aero Modelling Club (AMC), IIT (BHU), focusing on low-Reynolds-number aerodynamic sizing, lightweight low-cost fabrication, and empirical longitudinal stability tuning.",
         specs: [
           { label: "Wingspan", value: "80 cm (Tapered Planform)" },
           { label: "Root Chord", value: "10 cm" },
@@ -279,7 +357,6 @@ export const portfolioData = {
     github: {
       username: "ParitoshJ1",
       profileUrl: "https://github.com/ParitoshJ1",
-      // Static fallback populated from live GitHub API (used if API is rate-limited)
       fallbackRepos: [
         {
           name: "ml-astro-workspace",
@@ -321,15 +398,13 @@ export const portfolioData = {
     },
     leetcode: {
       handle: "PowerHouse_pj",
-      // Update these counters anytime
-      problemsSolved: 150,
+      problemsSolved: 149,
       streakLabel: "Consistent DSA Practice",
       languages: ["Java", "C++", "Python"],
       focusAreas: ["Graphs & DP", "Trees", "Greedy", "Sliding Window"],
       profileUrl: "https://leetcode.com/u/PowerHouse_pj/",
     },
     hundredDaysOfMl: {
-      // Update currentDay as you progress (0 to 100)
       currentDay: 34,
       totalDays: 100,
       currentTopic: "Feature Engineering & Ensemble Calibration on Exoplanet Data",
@@ -340,31 +415,24 @@ export const portfolioData = {
   experience: [
     {
       id: "aero-modelling-club",
-      organization: "Aero Modelling Club, IIT (BHU)",
-      role: "Member · UAV & Aerodynamics",
+      organization: "Aero Modelling Club (AMC), IIT (BHU)",
+      role: "Member · Autonomous UAVs & Aerodynamics",
       period: "2024 — Present",
       location: "Varanasi, India",
       summary:
-        "Designing, fabricating, and flight-testing fixed-wing gliders and autonomous multi-rotor UAVs for national aero-design competitions.",
+        "Designing, simulating, fabricating, and flight-testing autonomous multi-rotor UAVs and fixed-wing gliders for national aero-design and robotics challenges.",
       bullets: [
+        "Completed full ROS 2 / Gazebo autonomous mission simulation for NIDAR AirMouse (Team Netra — GPS-denied 15m × 15m indoor SLAM, obstacle avoidance, and survivor localisation).",
         "Integrating S500 quadcopter avionics with Pixhawk v2.4.8, QGroundControl, ROS 2 / Gazebo SITL, and OpenCV human detection under NIDAR RescueSwarm.",
         "Engineered and flight-tested an 80 cm tapered free-flight glider focusing on CG balance, trim, and longitudinal stability.",
       ],
-      tags: ["S500 / Pixhawk", "ROS 2", "Aerodynamics", "Flight Testing"],
-    },
-    {
-      id: "research-cell-iit-bhu",
-      organization: "Research Cell, IIT (BHU)",
-      role: "Student Researcher & Contributor",
-      period: "2024 — Present",
-      location: "Varanasi, India",
-      summary:
-        "Exploring applied engineering research bridging experimental fluid mechanics, instrumentation, and data-driven scientific modeling.",
-      bullets: [
-        "Instrumented 4-stage water filtration fouling studies tracking differential pressure (ΔP), flow rate, and Darcy permeability decay.",
-        "Building reproducible machine learning pipelines for astrophysical and exoplanet tabular catalogs.",
+      tags: [
+        "NIDAR AirMouse",
+        "NIDAR RescueSwarm",
+        "ROS 2 & SLAM",
+        "S500 / Pixhawk",
+        "Aerodynamics",
       ],
-      tags: ["Experimental Fluids", "Darcy Flow", "Applied ML", "Astronomy"],
     },
   ] as ExperienceItem[],
 };

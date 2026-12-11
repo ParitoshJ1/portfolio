@@ -91,6 +91,79 @@ export function ProjectPlaceholderSVG({ type }: ProjectPlaceholderSVGProps) {
         </svg>
       )}
 
+      {type === "indoor-slam" && (
+        <svg
+          viewBox="0 0 360 190"
+          className="h-full w-full max-w-[340px]"
+          fill="none"
+          aria-hidden="true"
+        >
+          {/* 15m x 15m Earthquake Maze Outer Walls */}
+          <rect
+            x="56"
+            y="24"
+            width="248"
+            height="136"
+            stroke="#94A3B8"
+            strokeWidth="1.6"
+          />
+          {/* Entry / Exit Portal Gap */}
+          <line x1="56" y1="84" x2="56" y2="112" stroke="#04060B" strokeWidth="3.5" />
+          <text
+            x="22"
+            y="101"
+            fill="#D4A373"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            ENTRY
+          </text>
+
+          {/* Interior Corridors & 2m x 2m Rooms */}
+          <path
+            d="M118 24 V92 M118 124 V160 M184 58 H258 M184 58 V124 H238 M258 98 V160"
+            stroke="#94A3B8"
+            strokeWidth="1.4"
+          />
+
+          {/* Autonomous SLAM Exploration Path */}
+          <path
+            d="M54 98 H94 V50 H156 V140 H224 V90 H278 V44"
+            stroke="#D4A373"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+
+          {/* Drone Position + LiDAR Scan Rays */}
+          <circle cx="156" cy="94" r="6" fill="#080A10" stroke="#F1F5F9" strokeWidth="1.4" />
+          <circle cx="156" cy="94" r="22" stroke="#D4A373" strokeWidth="0.9" strokeDasharray="3 3" opacity="0.65" />
+          <line x1="156" y1="94" x2="184" y2="66" stroke="#D4A373" strokeWidth="0.8" opacity="0.6" />
+          <line x1="156" y1="94" x2="122" y2="70" stroke="#D4A373" strokeWidth="0.8" opacity="0.6" />
+
+          {/* Localized Survivor Markers */}
+          {[
+            [94, 48],
+            [224, 90],
+            [278, 44],
+          ].map(([cx, cy], idx) => (
+            <g key={idx}>
+              <circle cx={cx} cy={cy} r="5.5" stroke="#34D399" strokeWidth="1.2" />
+              <circle cx={cx} cy={cy} r="2" fill="#34D399" />
+            </g>
+          ))}
+
+          <text
+            x="24"
+            y="176"
+            fill="#94A3B8"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            SLAM // 15m×15m GPS-DENIED MAZE · TEAM NETRA
+          </text>
+        </svg>
+      )}
+
       {type === "fluid" && (
         <svg
           viewBox="0 0 360 190"

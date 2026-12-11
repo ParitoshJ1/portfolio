@@ -5,6 +5,12 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import type { QualityProfile } from "./qualityConfig";
+import {
+  MILKY_WAY_WORMHOLES,
+  WormholeAnomaliesLayer,
+  type AnomalyProximityInfo,
+  type WormholeNode,
+} from "./WormholeAnomaly";
 
 function mulberry32(seed: number) {
   return function () {
@@ -79,12 +85,16 @@ interface Tier4MilkyWaySceneProps {
   quality: QualityProfile;
   cinematicMode: boolean;
   onJumpToLocalStars: () => void;
+  onAnomalyProximity: (info: AnomalyProximityInfo) => void;
+  onEnterWormhole: (wh: WormholeNode) => void;
 }
 
 export function Tier4MilkyWayScene({
   quality,
   cinematicMode,
   onJumpToLocalStars,
+  onAnomalyProximity,
+  onEnterWormhole,
 }: Tier4MilkyWaySceneProps) {
   const galaxyRef = React.useRef<THREE.Group>(null);
   const starCount = quality.galaxyStarCount;
@@ -256,7 +266,15 @@ export function Tier4MilkyWayScene({
   const solGalacticPos: [number, number, number] = [9.2, 0.18, 6.4];
 
   return (
-    <group ref={galaxyRef} rotation={[0.24, 0, -0.08]}>
+    <group>
+      {/* Hidden Traversable Einstein-Rosen / Morris-Thorne Wormhole Anomalies */}
+      <WormholeAnomaliesLayer
+        wormholes={MILKY_WAY_WORMHOLES}
+        onProximity={onAnomalyProximity}
+        onEnterWormhole={onEnterWormhole}
+      />
+
+      <group ref={galaxyRef} rotation={[0.24, 0, -0.08]}>
       {/* Warm Galactic Core Glow (Balanced & Ultra) */}
       {quality.bloomLayers >= 1 && (
         <mesh>
@@ -339,6 +357,7 @@ export function Tier4MilkyWayScene({
           </Html>
         )}
       </group>
+    </group>
     </group>
   );
 }

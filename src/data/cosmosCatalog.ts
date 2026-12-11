@@ -782,6 +782,19 @@ export const TRANSIT_PRESETS: TransitPreset[] = [
   },
 ];
 
+export interface FlightSpeedPreset {
+  id: string;
+  label: string;
+  unitsPerSecond: number;
+}
+
+export const FLIGHT_SPEED_PRESETS: FlightSpeedPreset[] = [
+  { id: "sublight", label: "Sub-light km/s", unitsPerSecond: 3.5 },
+  { id: "c", label: "1c", unitsPerSecond: 9.0 },
+  { id: "100lys", label: "100 ly/s", unitsPerSecond: 20.0 },
+  { id: "10000lys", label: "10,000 ly/s", unitsPerSecond: 42.0 },
+];
+
 export interface LiveTransitSample {
   phase: number;
   trueFlux: number;

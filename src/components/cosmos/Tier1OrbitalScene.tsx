@@ -5,6 +5,11 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import type { QualityProfile } from "./qualityConfig";
+import {
+  LiveSatellitesLayer,
+  type SatelliteSubToggles,
+  type SelectedSatelliteInfo,
+} from "./LiveSatellitesLayer";
 
 const SUN_DIR = new THREE.Vector3(1.0, 0.2, 0.52).normalize();
 
@@ -204,11 +209,21 @@ const MOON_FRAGMENT = /* glsl */ `
 interface Tier1OrbitalSceneProps {
   quality: QualityProfile;
   cinematicMode: boolean;
+  liveSatellitesEnabled: boolean;
+  satelliteToggles: SatelliteSubToggles;
+  selectedSatellite: SelectedSatelliteInfo | null;
+  onSelectSatellite: (sat: SelectedSatelliteInfo | null) => void;
+  onSatellitesLoaded?: (source: "live" | "fallback", total: number) => void;
 }
 
 export function Tier1OrbitalScene({
   quality,
   cinematicMode,
+  liveSatellitesEnabled,
+  satelliteToggles,
+  selectedSatellite,
+  onSelectSatellite,
+  onSatellitesLoaded,
 }: Tier1OrbitalSceneProps) {
   const earthRef = React.useRef<THREE.Mesh>(null);
   const moonGroupRef = React.useRef<THREE.Group>(null);
@@ -325,59 +340,74 @@ export function Tier1OrbitalScene({
         )}
       </group>
 
-      {/* ISS Orbit Plane (51.6° Inclination · 408 km LEO · 7.66 km/s) */}
-      <group rotation={[THREE.MathUtils.degToRad(51.6), 0.35, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.68, 0.008, 8, 128]} />
-          <meshBasicMaterial color="#D4A373" transparent opacity={0.48} />
-        </mesh>
+      {/* Real SGP4 Propagated Earth Satellite Constellations */}
+      <LiveSatellitesLayer
+        enabled={liveSatellitesEnabled}
+        subToggles={satelliteToggles}
+        quality={quality}
+        selectedSat={selectedSatellite}
+        onSelectSat={onSelectSatellite}
+        cinematicMode={cinematicMode}
+        onSourceLoaded={onSatellitesLoaded}
+      />
 
-        <group ref={issRef}>
-          {/* ISS Truss + Dual Solar Arrays */}
-          <mesh>
-            <boxGeometry args={[0.14, 0.03, 0.04]} />
-            <meshBasicMaterial color="#F1F5F9" />
-          </mesh>
-          <mesh position={[-0.1, 0, 0]}>
-            <boxGeometry args={[0.04, 0.005, 0.22]} />
-            <meshBasicMaterial color="#D4A373" />
-          </mesh>
-          <mesh position={[0.1, 0, 0]}>
-            <boxGeometry args={[0.04, 0.005, 0.22]} />
-            <meshBasicMaterial color="#D4A373" />
-          </mesh>
+      {/* Default Stylized ISS & SSO-LEO Tracks when Live Satellites toggle is OFF */}
+      {!liveSatellitesEnabled && (
+        <>
+          {/* ISS Orbit Plane (51.6° Inclination · 408 km LEO · 7.66 km/s) */}
+          <group rotation={[THREE.MathUtils.degToRad(51.6), 0.35, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[2.68, 0.008, 8, 128]} />
+              <meshBasicMaterial color="#D4A373" transparent opacity={0.48} />
+            </mesh>
 
-          {!cinematicMode && (
-            <Html position={[0, 0.28, 0]} center distanceFactor={11}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full border border-[#D4A373]/50 bg-[#020308]/85 px-2 py-0.5 font-mono text-[9px] text-[#F1F5F9] backdrop-blur-md">
-                <span className="text-[#D4A373]">ISS</span> · 408 km · 7.66 km/s
-              </div>
-            </Html>
-          )}
-        </group>
-      </group>
+            <group ref={issRef}>
+              <mesh>
+                <boxGeometry args={[0.14, 0.03, 0.04]} />
+                <meshBasicMaterial color="#F1F5F9" />
+              </mesh>
+              <mesh position={[-0.1, 0, 0]}>
+                <boxGeometry args={[0.04, 0.005, 0.22]} />
+                <meshBasicMaterial color="#D4A373" />
+              </mesh>
+              <mesh position={[0.1, 0, 0]}>
+                <boxGeometry args={[0.04, 0.005, 0.22]} />
+                <meshBasicMaterial color="#D4A373" />
+              </mesh>
 
-      {/* Sun-Synchronous Polar LEO Satellite Track (97.4° Inclination · 685 km) */}
-      <group rotation={[THREE.MathUtils.degToRad(97.4), -0.6, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[3.05, 0.006, 8, 128]} />
-          <meshBasicMaterial color="#94A3B8" transparent opacity={0.28} />
-        </mesh>
+              {!cinematicMode && (
+                <Html position={[0, 0.28, 0]} center distanceFactor={11}>
+                  <div className="pointer-events-none whitespace-nowrap rounded-full border border-[#D4A373]/50 bg-[#020308]/85 px-2 py-0.5 font-mono text-[9px] text-[#F1F5F9] backdrop-blur-md">
+                    <span className="text-[#D4A373]">ISS</span> · 408 km · 7.66 km/s
+                  </div>
+                </Html>
+              )}
+            </group>
+          </group>
 
-        <group ref={polarSatRef}>
-          <mesh>
-            <octahedronGeometry args={[0.055, 0]} />
-            <meshBasicMaterial color="#93C5FD" />
-          </mesh>
-          {!cinematicMode && (
-            <Html position={[0, 0.22, 0]} center distanceFactor={12}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full border border-white/15 bg-[#020308]/80 px-2 py-0.5 font-mono text-[8.5px] text-[#94A3B8] backdrop-blur-md">
-                SSO-LEO · 685 km · 7.51 km/s
-              </div>
-            </Html>
-          )}
-        </group>
-      </group>
+          {/* Sun-Synchronous Polar LEO Satellite Track (97.4° Inclination · 685 km) */}
+          <group rotation={[THREE.MathUtils.degToRad(97.4), -0.6, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[3.05, 0.006, 8, 128]} />
+              <meshBasicMaterial color="#94A3B8" transparent opacity={0.28} />
+            </mesh>
+
+            <group ref={polarSatRef}>
+              <mesh>
+                <octahedronGeometry args={[0.055, 0]} />
+                <meshBasicMaterial color="#93C5FD" />
+              </mesh>
+              {!cinematicMode && (
+                <Html position={[0, 0.22, 0]} center distanceFactor={12}>
+                  <div className="pointer-events-none whitespace-nowrap rounded-full border border-white/15 bg-[#020308]/80 px-2 py-0.5 font-mono text-[8.5px] text-[#94A3B8] backdrop-blur-md">
+                    SSO-LEO · 685 km · 7.51 km/s
+                  </div>
+                </Html>
+              )}
+            </group>
+          </group>
+        </>
+      )}
 
       {/* Lunar Orbit Path & Moon */}
       <mesh rotation={[Math.PI / 2 - 0.085, 0, 0]}>

@@ -10,6 +10,7 @@ import {
   FileText,
   ImageIcon,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import type { Project } from "@/data/portfolio";
 import { ProjectPlaceholderSVG } from "./ProjectPlaceholderSVG";
@@ -278,10 +279,15 @@ export function TechnicalBriefDrawer({
                     href={project.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    title={project.githubTooltip}
                     className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#020308] transition-colors hover:bg-white"
                   >
-                    <Github className="h-3.5 w-3.5" />
-                    <span>View Repository</span>
+                    {project.githubPrivate ? (
+                      <Lock className="h-3.5 w-3.5" />
+                    ) : (
+                      <Github className="h-3.5 w-3.5" />
+                    )}
+                    <span>{project.githubLabel || "View Repository"}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </a>
                 )}

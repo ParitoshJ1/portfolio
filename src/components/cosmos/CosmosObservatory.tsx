@@ -19,6 +19,11 @@ import {
   Unlock,
   Clock,
   Sliders,
+  Disc,
+  Satellite,
+  Navigation,
+  Radio,
+  Keyboard,
 } from "lucide-react";
 import {
   COSMIC_TIERS,
@@ -26,10 +31,12 @@ import {
   TIME_WARP_PRESETS,
   REAL_NEARBY_STARS,
   TRANSIT_PRESETS,
+  FLIGHT_SPEED_PRESETS,
   type CosmicScaleTier,
   type SolarPlanetSpec,
   type RealStarEntry,
   type TransitLabParams,
+  type LiveTransitSample,
 } from "@/data/cosmosCatalog";
 import {
   QUALITY_PROFILES,
@@ -38,12 +45,18 @@ import {
   type GraphicsQuality,
 } from "./qualityConfig";
 import type { ScaleTelemetry } from "./CosmicZoomCanvas";
-import type { LiveTransitSample } from "@/data/cosmosCatalog";
+import type { SingularityTelemetry } from "./SingularityCanvas";
+import type {
+  SatelliteSubToggles,
+  SelectedSatelliteInfo,
+} from "./LiveSatellitesLayer";
+import type { AnomalyProximityInfo, WormholeNode } from "./WormholeAnomaly";
+import { WormholeTransitOverlay } from "./WormholeTransitOverlay";
 import { TransitLightCurvePlot } from "./TransitLightCurvePlot";
 import { AmbientSpaceAudio } from "./AmbientSpaceAudio";
 import { NasaLivePanel } from "./NasaLivePanel";
 import { DeepSpaceGallery } from "./DeepSpaceGallery";
-import { CosmicArchive } from "./CosmicArchive";
+import { FrontierResearchLibrary } from "./FrontierResearchLibrary";
 
 const CosmicZoomCanvas = dynamic(() => import("./CosmicZoomCanvas"), {
   ssr: false,
@@ -52,6 +65,18 @@ const CosmicZoomCanvas = dynamic(() => import("./CosmicZoomCanvas"), {
       <div className="mb-4 h-11 w-11 animate-spin rounded-full border border-dashed border-[#D4A373]/60" />
       <span className="uppercase tracking-[0.22em] text-[#D4A373]">
         INITIALIZING MULTI-SCALE UNIVERSE...
+      </span>
+    </div>
+  ),
+});
+
+const SingularityCanvas = dynamic(() => import("./SingularityCanvas"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full flex-col items-center justify-center bg-[#020308] font-mono text-xs text-[#94A3B8]">
+      <div className="mb-4 h-11 w-11 animate-spin rounded-full border border-dashed border-[#D4A373]/60" />
+      <span className="uppercase tracking-[0.22em] text-[#D4A373]">
+        COMPILING GEODESIC RAYMARCHER...
       </span>
     </div>
   ),
@@ -72,7 +97,58 @@ const ExoplanetTransitCanvas = dynamic(
   }
 );
 
-type ViewportMode = "cosmic-zoom" | "transit-lab";
+type ViewportMode = "cosmic-zoom" | "singularity" | "transit-lab";
+
+function formatClockDuration(totalSeconds: number): string {
+  if (totalSeconds < 3600) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = Math.floor(totalSeconds % 60);
+    const tenths = Math.floor((totalSeconds % 1) * 10);
+    return `${String(mins).padStart(2, "0")}m ${String(secs).padStart(
+      2,
+      "0"
+    )}.${tenths}s`;
+  }
+  if (totalSeconds < 86400) {
+    const hrs = Math.floor(totalSeconds / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    const secs = Math.floor(totalSeconds % 60);
+    return `${String(hrs).padStart(2, "0")}h ${String(mins).padStart(
+      2,
+      "0"
+    )}m ${String(secs).padStart(2, "0")}s`;
+  }
+  const days = totalSeconds / 86400;
+  if (days < 365.25) {
+    return `${days.toFixed(1)} Days`;
+  }
+  const years = days / 365.25;
+  if (years < 1000) {
+    return `${years.toFixed(2)} Years`;
+  }
+  return `${(years / 1000).toFixed(2)}k Years`;
+}
+
+function formatDilationRate(earthSecPerShipSec: number): string {
+  if (earthSecPerShipSec < 60) {
+    return `${earthSecPerShipSec.toFixed(2)} sec / ship s`;
+  }
+  if (earthSecPerShipSec < 3600) {
+    return `${(earthSecPerShipSec / 60).toFixed(1)} min / ship s`;
+  }
+  if (earthSecPerShipSec < 86400) {
+    return `${(earthSecPerShipSec / 3600).toFixed(1)} hrs / ship s`;
+  }
+  const days = earthSecPerShipSec / 86400;
+  if (days < 365.25) {
+    return `${days.toFixed(1)} days / ship s`;
+  }
+  const years = days / 365.25;
+  if (years < 10) {
+    return `${years.toFixed(2)} yrs / ship s`;
+  }
+  return `${(years / 10).toFixed(1)} decades / ship s`;
+}
 
 export function CosmosObservatory() {
   // Primary mode & quality settings
@@ -82,12 +158,19 @@ export function CosmosObservatory() {
   const [cinematicMode, setCinematicMode] = React.useState(false);
   const [audioEnabled, setAudioEnabled] = React.useState(false);
 
+  // WASD Free-Flight state
+  const [speedLevel, setSpeedLevel] = React.useState<number>(1); // 0..3
+  const [showFlightHints, setShowFlightHints] = React.useState<boolean>(true);
+
   // Multi-scale zoom state
   const [tier, setTier] = React.useState<CosmicScaleTier>("orbital");
+  const [activeGalaxy, setActiveGalaxy] = React.useState<
+    "milky-way" | "andromeda"
+  >("milky-way");
   const [telemetry, setTelemetry] = React.useState<ScaleTelemetry>({
     distanceFormatted: "27,200 km",
     unitLabel: "GEOCENTRIC RANGE",
-    tierLabel: "ORBITAL · LEO/LUNAR",
+    tierLabel: "ORBITAL · LEO / MEO / GEO",
   });
   const [timeWarpId, setTimeWarpId] = React.useState<string>("month");
   const [selectedPlanet, setSelectedPlanet] =
@@ -97,19 +180,87 @@ export function CosmosObservatory() {
     REAL_NEARBY_STARS[0]
   );
 
+  // Live SGP4 Earth Satellites state (Tier 1)
+  const [liveSatellitesEnabled, setLiveSatellitesEnabled] =
+    React.useState<boolean>(false);
+  const [satelliteToggles, setSatelliteToggles] =
+    React.useState<SatelliteSubToggles>({
+      stations: true,
+      gps: true,
+      starlink: true,
+      geo: true,
+    });
+  const [selectedSatellite, setSelectedSatellite] =
+    React.useState<SelectedSatelliteInfo | null>(null);
+  const [satSourceInfo, setSatSourceInfo] = React.useState<{
+    source: "live" | "fallback";
+    total: number;
+  } | null>(null);
+
+  // Wormhole anomaly scanner & transit overlay state
+  const [anomalyInfo, setAnomalyInfo] =
+    React.useState<AnomalyProximityInfo | null>(null);
+  const [flyToTrigger, setFlyToTrigger] = React.useState<{
+    id: number;
+    pos: [number, number, number];
+  } | null>(null);
+  const [wormholeTransit, setWormholeTransit] = React.useState<{
+    active: boolean;
+    label: string;
+  }>({ active: false, label: "" });
+
+  // Raymarched Singularity & Live Time Dilation Clocks state
+  const [bhSpin, setBhSpin] = React.useState<number>(0.78);
+  const [bhPresetTrigger, setBhPresetTrigger] = React.useState<{
+    id: number;
+    distance: number;
+  } | null>(null);
+  const [singularityTelemetry, setSingularityTelemetry] =
+    React.useState<SingularityTelemetry>({
+      rOverRs: 9.2,
+      dilationFactor: 0.944,
+      earthSecondsPerShipSecond: 1.059,
+      redshiftZ: 0.059,
+    });
+  const [shipSeconds, setShipSeconds] = React.useState<number>(0);
+  const [earthSeconds, setEarthSeconds] = React.useState<number>(0);
+  const earthRateRef = React.useRef<number>(1.059);
+
+  React.useEffect(() => {
+    earthRateRef.current = singularityTelemetry.earthSecondsPerShipSecond;
+  }, [singularityTelemetry.earthSecondsPerShipSecond]);
+
+  // Smooth ticking proper-time vs Earth-time clocks while in Singularity mode
+  React.useEffect(() => {
+    if (viewportMode !== "singularity") return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      setShipSeconds((s) => s + dt);
+      setEarthSeconds((e) => e + dt * earthRateRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [viewportMode]);
+
   // Exoplanet Transit Lab state
-  const [activePresetId, setActivePresetId] = React.useState<string>("hot-jupiter");
+  const [activePresetId, setActivePresetId] =
+    React.useState<string>("hot-jupiter");
   const [transitParams, setTransitParams] = React.useState<TransitLabParams>(
     TRANSIT_PRESETS[0].params
   );
   const [showMlFit, setShowMlFit] = React.useState(true);
-  const [transitSamples, setTransitSamples] = React.useState<LiveTransitSample[]>([]);
+  const [transitSamples, setTransitSamples] = React.useState<
+    LiveTransitSample[]
+  >([]);
   const [latestSample, setLatestSample] =
     React.useState<LiveTransitSample | null>(null);
 
   const audioRef = React.useRef<AmbientSpaceAudio | null>(null);
 
-  // Hydrate quality from localStorage or auto-detect device on mount
   React.useEffect(() => {
     setQualityId(detectInitialQuality());
     return () => {
@@ -134,7 +285,23 @@ export function CosmosObservatory() {
     }
   };
 
-  // Clear accumulated samples when major transit geometry/preset changes
+  const handleEnterWormhole = React.useCallback((wh: WormholeNode) => {
+    const goingToAndromeda = wh.destinationGalaxy === "andromeda";
+    setWormholeTransit({
+      active: true,
+      label: goingToAndromeda
+        ? "Andromeda Galaxy · M31 (2.537 Mly)"
+        : "Milky Way Galaxy · Home Sector",
+    });
+    window.setTimeout(() => {
+      setActiveGalaxy(goingToAndromeda ? "andromeda" : "milky-way");
+      setAnomalyInfo(null);
+    }, 650);
+    window.setTimeout(() => {
+      setWormholeTransit({ active: false, label: "" });
+    }, 1500);
+  }, []);
+
   const updateTransitParams = (
     updater: (prev: TransitLabParams) => TransitLabParams,
     presetId = "custom"
@@ -147,7 +314,6 @@ export function CosmosObservatory() {
   const handleTransitSample = React.useCallback((sample: LiveTransitSample) => {
     setLatestSample(sample);
     setTransitSamples((prev) => {
-      // Reset sweep neatly when planet wraps back to start of phase window
       if (prev.length > 10 && sample.phase < prev[prev.length - 1].phase - 0.1) {
         return [sample];
       }
@@ -159,43 +325,60 @@ export function CosmosObservatory() {
   const quality = QUALITY_PROFILES[qualityId];
   const activeTimeWarp =
     TIME_WARP_PRESETS.find((t) => t.id === timeWarpId) ?? TIME_WARP_PRESETS[3];
-  const activeTierMeta =
-    COSMIC_TIERS.find((t) => t.id === tier) ?? COSMIC_TIERS[0];
+  const activeSpeedLabel =
+    FLIGHT_SPEED_PRESETS[Math.round(speedLevel)]?.label ?? "1c";
 
   const handleTierSwitch = (nextTier: CosmicScaleTier) => {
     setTier(nextTier);
-    if (nextTier !== "solar-system") {
-      setSelectedPlanet(null);
+    if (nextTier !== "solar-system") setSelectedPlanet(null);
+    if (nextTier !== "orbital") setSelectedSatellite(null);
+    if (nextTier !== "milky-way") {
+      setActiveGalaxy("milky-way");
+      setAnomalyInfo(null);
     }
   };
 
+  const blueshiftIntensity =
+    viewportMode === "singularity"
+      ? Math.max(
+          0,
+          Math.min(1, (2.5 - singularityTelemetry.rOverRs) / 1.45)
+        )
+      : 0;
+
   return (
     <div className="min-h-screen bg-[#020308] text-[#F1F5F9]">
+      {/* Wormhole Transit Relativistic Tunnel Overlay */}
+      <WormholeTransitOverlay
+        active={wormholeTransit.active}
+        destinationLabel={wormholeTransit.label}
+      />
+
       {/* ================================================================= */}
-      {/* MAIN 3D OBSERVATORY & TRANSIT LAB VIEWPORT                        */}
+      {/* FULL-VIEWPORT 3D OBSERVATORY / SINGULARITY / TRANSIT LAB          */}
       {/* ================================================================= */}
-      <section className="relative min-h-[94vh] w-full overflow-hidden border-b border-white/[0.08] bg-[#020308]">
-        {/* Persistent Top Control Bar (hidden only in Cinematic Zoom Mode) */}
+      <section className="relative min-h-[96vh] w-full overflow-hidden border-b border-white/10 bg-[#020308]">
+        {/* Persistent Top Control Bar */}
         <AnimatePresence>
-          {!(cinematicMode && viewportMode === "cosmic-zoom") && (
+          {!(cinematicMode && viewportMode !== "transit-lab") && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 p-4 sm:p-5"
             >
-              {/* Top-Left: Portfolio Return + Mode Switcher */}
+              {/* Top-Left: Portfolio Link + 3-Way Observatory Mode Switcher */}
               <div className="pointer-events-auto flex flex-wrap items-center gap-2">
                 <Link
                   href="/"
-                  className="glass-panel inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs text-[#F1F5F9] transition-colors hover:border-[#D4A373]/70 hover:text-[#D4A373]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#04060C]/75 px-3.5 py-1.5 font-mono text-xs text-[#F1F5F9] backdrop-blur-md transition-colors hover:border-[#D4A373]/70 hover:text-[#D4A373]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 text-[#D4A373]" />
                   <span>Portfolio</span>
                 </Link>
 
                 <div
-                  className="glass-panel inline-flex items-center gap-1 rounded-full p-1"
+                  className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-[#04060C]/75 p-1 backdrop-blur-md"
                   role="tablist"
                   aria-label="Cosmos observatory mode"
                 >
@@ -213,6 +396,22 @@ export function CosmosObservatory() {
                     <Compass className="h-3.5 w-3.5" />
                     <span>Cosmic Zoom</span>
                   </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewportMode === "singularity"}
+                    onClick={() => setViewportMode("singularity")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
+                      viewportMode === "singularity"
+                        ? "bg-[#D4A373] font-semibold text-[#020308]"
+                        : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                    }`}
+                  >
+                    <Disc className="h-3.5 w-3.5" />
+                    <span>Singularity</span>
+                  </button>
+
                   <button
                     type="button"
                     role="tab"
@@ -223,20 +422,20 @@ export function CosmosObservatory() {
                     }}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
                       viewportMode === "transit-lab"
-                        ? "bg-[#D4A373] font-semibold text-[#020308]"
+                        ? "bg-[#F1F5F9] font-semibold text-[#020308]"
                         : "text-[#94A3B8] hover:text-[#F1F5F9]"
                     }`}
                   >
                     <Activity className="h-3.5 w-3.5" />
-                    <span>Exoplanet Transit Lab</span>
+                    <span>Transit Lab</span>
                   </button>
                 </div>
               </div>
 
-              {/* Top-Right: Graphics Quality Toggle (Ultra | Balanced | Lite) + Audio + Cinematic */}
+              {/* Top-Right: Graphics Quality Toggle (Lite | Balanced | Ultra) + Audio + Cinematic */}
               <div className="pointer-events-auto flex flex-wrap items-center gap-2">
                 <div
-                  className="glass-panel inline-flex items-center gap-1 rounded-full p-1"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#04060C]/75 p-1 backdrop-blur-md"
                   title={quality.description}
                   role="group"
                   aria-label="Graphics quality preset"
@@ -268,10 +467,10 @@ export function CosmosObservatory() {
                   type="button"
                   onClick={toggleAudio}
                   title="Toggle procedural ambient deep-space drone"
-                  className={`glass-panel inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full border bg-[#04060C]/75 backdrop-blur-md transition-colors cursor-pointer ${
                     audioEnabled
                       ? "border-[#D4A373]/70 text-[#D4A373]"
-                      : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                      : "border-white/10 text-[#94A3B8] hover:text-[#F1F5F9]"
                   }`}
                   aria-label={audioEnabled ? "Mute audio" : "Enable space audio"}
                 >
@@ -282,11 +481,11 @@ export function CosmosObservatory() {
                   )}
                 </button>
 
-                {viewportMode === "cosmic-zoom" && (
+                {viewportMode !== "transit-lab" && (
                   <button
                     type="button"
                     onClick={() => setCinematicMode(true)}
-                    className="glass-panel inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] text-[#F1F5F9] transition-colors hover:border-[#D4A373]/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#04060C]/75 px-3 py-1.5 font-mono text-[11px] text-[#F1F5F9] backdrop-blur-md transition-colors hover:border-[#D4A373]/60 cursor-pointer"
                   >
                     <EyeOff className="h-3.5 w-3.5 text-[#D4A373]" />
                     <span className="hidden sm:inline">Cinematic</span>
@@ -298,19 +497,31 @@ export function CosmosObservatory() {
         </AnimatePresence>
 
         {/* =============================================================== */}
-        {/* MODE A: MULTI-SCALE 3D COSMIC ZOOM (4 TIERS)                    */}
+        {/* MODE A: MULTI-SCALE 3D COSMIC ZOOM + SGP4 + WASD + WORMHOLES    */}
         {/* =============================================================== */}
         {viewportMode === "cosmic-zoom" && (
-          <div className="relative h-[94vh] min-h-[680px] w-full">
+          <div className="relative h-[96vh] min-h-[700px] w-full">
             <CosmicZoomCanvas
               tier={tier}
+              activeGalaxy={activeGalaxy}
               quality={quality}
+              speedLevel={speedLevel}
               daysPerSecond={activeTimeWarp.daysPerSecond}
               selectedPlanet={selectedPlanet}
               onSelectPlanet={setSelectedPlanet}
               showConstellations={showConstellations}
               selectedStar={selectedStar}
               onSelectStar={setSelectedStar}
+              liveSatellitesEnabled={liveSatellitesEnabled}
+              satelliteToggles={satelliteToggles}
+              selectedSatellite={selectedSatellite}
+              onSelectSatellite={setSelectedSatellite}
+              onSatellitesLoaded={(source, total) =>
+                setSatSourceInfo({ source, total })
+              }
+              flyToPositionTrigger={flyToTrigger}
+              onAnomalyProximity={setAnomalyInfo}
+              onEnterWormhole={handleEnterWormhole}
               cinematicMode={cinematicMode}
               onJumpToTier={handleTierSwitch}
               onTelemetry={setTelemetry}
@@ -319,15 +530,15 @@ export function CosmosObservatory() {
             <AnimatePresence>
               {!cinematicMode && (
                 <>
-                  {/* Live Scale / Distance Telemetry Readout (Top-Left below bar) */}
+                  {/* Top-Left Live Scale Telemetry & WASD Flight Speed Control */}
                   <motion.div
                     initial={{ opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -12 }}
-                    className="pointer-events-none absolute left-4 top-20 z-20 sm:left-5"
+                    className="absolute left-4 top-20 z-20 flex flex-col gap-2.5 sm:left-5"
                   >
-                    <div className="glass-panel rounded-xl px-3.5 py-2.5 font-mono">
-                      <span className="block text-[9px] uppercase tracking-[0.2em] text-[#D4A373]">
+                    <div className="rounded-xl border border-white/10 bg-[#04060C]/72 px-3.5 py-2.5 font-mono backdrop-blur-md">
+                      <span className="block text-[9px] uppercase tracking-[0.22em] text-[#D4A373]">
                         {telemetry.tierLabel}
                       </span>
                       <div className="mt-0.5 flex items-baseline gap-2">
@@ -338,48 +549,130 @@ export function CosmosObservatory() {
                           {telemetry.unitLabel}
                         </span>
                       </div>
-                      <span className="mt-1 block text-[9px] text-[#94A3B8]">
-                        {activeTierMeta.subtitle}
-                      </span>
+                    </div>
+
+                    {/* Flight Speed Slider & Toggleable WASD Controls Pill */}
+                    <div className="w-60 rounded-xl border border-white/10 bg-[#04060C]/72 px-3.5 py-2.5 font-mono backdrop-blur-md">
+                      <div className="flex items-center justify-between text-[9.5px]">
+                        <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-[#94A3B8]">
+                          <Navigation className="h-3 w-3 text-[#D4A373]" />
+                          Flight Speed
+                        </span>
+                        <span className="text-[#D4A373]">{activeSpeedLabel}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={3}
+                        step={0.1}
+                        value={speedLevel}
+                        onChange={(e) => setSpeedLevel(Number(e.target.value))}
+                        aria-label="WASD Flight Speed"
+                        className="mt-1.5 h-1 w-full cursor-pointer accent-[#D4A373]"
+                      />
+                      <div className="mt-2 flex items-center justify-between">
+                        {showFlightHints ? (
+                          <span className="text-[9px] text-[#94A3B8]">
+                            WASD Fly · Q/E Elev · Shift Boost
+                          </span>
+                        ) : (
+                          <span className="text-[9px] text-[#94A3B8]/60">
+                            Hints hidden
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowFlightHints((v) => !v)}
+                          title="Toggle keyboard flight hints"
+                          className="text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
+                        >
+                          <Keyboard className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
                   </motion.div>
 
                   {/* Tier-Specific Floating Controls (Bottom-Left) */}
                   <motion.div
-                    key={tier}
+                    key={`${tier}-${activeGalaxy}`}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 12 }}
                     className="absolute bottom-24 left-4 z-20 max-w-xs sm:left-5"
                   >
+                    {/* TIER 1: EARTH & LIVE SGP4 SATELLITES TOGGLE */}
                     {tier === "orbital" && (
-                      <div className="glass-panel rounded-xl p-3.5 font-mono text-[10px]">
-                        <span className="block uppercase tracking-widest text-[#D4A373]">
-                          EARTH–MOON LEO TELEMETRY
-                        </span>
-                        <div className="mt-2 space-y-1.5 text-[#94A3B8]">
-                          <div className="flex justify-between gap-4">
-                            <span>ISS VELOCITY</span>
-                            <span className="text-[#F1F5F9]">7.66 km/s · 408 km</span>
-                          </div>
-                          <div className="flex justify-between gap-4">
-                            <span>SSO-LEO POLAR</span>
-                            <span className="text-[#F1F5F9]">7.51 km/s · 685 km</span>
-                          </div>
-                          <div className="flex justify-between gap-4">
-                            <span>LUNAR DISTANCE</span>
-                            <span className="text-[#D4A373]">384,400 km</span>
-                          </div>
+                      <div className="rounded-xl border border-white/10 bg-[#04060C]/80 p-3.5 font-mono text-[10px] backdrop-blur-md">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="inline-flex items-center gap-1.5 uppercase tracking-widest text-[#D4A373]">
+                            <Satellite className="h-3.5 w-3.5" />
+                            <span>Live Satellites (SGP4)</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLiveSatellitesEnabled((v) => !v);
+                              setSelectedSatellite(null);
+                            }}
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                              liveSatellitesEnabled
+                                ? "bg-[#D4A373] text-[#020308]"
+                                : "border border-white/15 bg-white/5 text-[#94A3B8]"
+                            }`}
+                          >
+                            {liveSatellitesEnabled ? "ON" : "OFF"}
+                          </button>
                         </div>
-                        <p className="mt-2.5 text-[9.5px] leading-relaxed text-[#94A3B8]">
-                          Orbit around the dark hemisphere to inspect night-side
-                          city lights and the Rayleigh twilight terminator.
-                        </p>
+
+                        {liveSatellitesEnabled ? (
+                          <div className="mt-3 space-y-2.5">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {(
+                                [
+                                  ["stations", "Space Stations"],
+                                  ["gps", "GPS / MEO"],
+                                  ["starlink", "Starlink LEO"],
+                                  ["geo", "GEO Belt"],
+                                ] as const
+                              ).map(([key, label]) => (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() =>
+                                    setSatelliteToggles((prev) => ({
+                                      ...prev,
+                                      [key]: !prev[key],
+                                    }))
+                                  }
+                                  className={`rounded-lg border px-2 py-1 text-left text-[9.5px] transition-colors cursor-pointer ${
+                                    satelliteToggles[key]
+                                      ? "border-[#D4A373]/50 bg-[#D4A373]/15 text-[#F1F5F9]"
+                                      : "border-white/10 bg-white/[0.02] text-[#94A3B8]"
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                            <p className="text-[9px] text-[#94A3B8]">
+                              {satSourceInfo
+                                ? `TLE Feed: ${satSourceInfo.source.toUpperCase()} · Click any satellite for live telemetry.`
+                                : "Propagating SGP4 orbital elements..."}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="mt-2.5 text-[10px] leading-relaxed text-[#94A3B8]">
+                            Toggle <strong className="text-[#F1F5F9]">Live Satellites</strong> to
+                            propagate real ISS, Tiangong, Hubble, GPS, Starlink &amp; GEO orbits
+                            via SGP4.
+                          </p>
+                        )}
                       </div>
                     )}
 
+                    {/* TIER 2: SOLAR SYSTEM TIME-WARP */}
                     {tier === "solar-system" && (
-                      <div className="glass-panel-strong rounded-xl p-3.5 font-mono">
+                      <div className="rounded-xl border border-white/10 bg-[#04060C]/80 p-3.5 font-mono backdrop-blur-md">
                         <div className="mb-2 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#D4A373]">
                           <Clock className="h-3.5 w-3.5" />
                           <span>Time-Warp Ephemeris</span>
@@ -393,14 +686,14 @@ export function CosmosObservatory() {
                               className={`rounded-md px-2 py-1 text-[10px] transition-colors cursor-pointer ${
                                 timeWarpId === preset.id
                                   ? "bg-[#D4A373] font-semibold text-[#020308]"
-                                  : "border border-white/10 bg-[#04060C] text-[#94A3B8] hover:text-[#F1F5F9]"
+                                  : "border border-white/10 bg-white/[0.02] text-[#94A3B8] hover:text-[#F1F5F9]"
                               }`}
                             >
                               {preset.label}
                             </button>
                           ))}
                         </div>
-                        <div className="mt-2.5 flex flex-wrap gap-1 border-t border-white/[0.08] pt-2.5">
+                        <div className="mt-2.5 flex flex-wrap gap-1 border-t border-white/10 pt-2.5">
                           {SOLAR_SYSTEM_PLANETS.map((pl) => (
                             <button
                               key={pl.id}
@@ -419,8 +712,9 @@ export function CosmosObservatory() {
                       </div>
                     )}
 
+                    {/* TIER 3: LOCAL STARS & 3D CONSTELLATIONS */}
                     {tier === "local-stars" && (
-                      <div className="glass-panel-strong rounded-xl p-3.5">
+                      <div className="rounded-xl border border-white/10 bg-[#04060C]/80 p-3.5 backdrop-blur-md">
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-mono text-[10px] uppercase tracking-widest text-[#D4A373]">
                             3D CONSTELLATIONS
@@ -431,48 +725,24 @@ export function CosmosObservatory() {
                             className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] transition-colors cursor-pointer ${
                               showConstellations
                                 ? "bg-[#D4A373] font-semibold text-[#020308]"
-                                : "border border-white/15 bg-[#04060C] text-[#94A3B8]"
+                                : "border border-white/15 bg-white/5 text-[#94A3B8]"
                             }`}
                           >
                             {showConstellations ? "Lines ON" : "Lines OFF"}
                           </button>
                         </div>
-
-                        <p className="mt-2 text-[11px] leading-relaxed text-[#94A3B8]">
-                          Orbit away from <span className="text-[#D4A373]">Sol</span>{" "}
-                          to watch <strong className="text-[#F1F5F9]">Orion</strong>,{" "}
-                          <strong className="text-[#F1F5F9]">Ursa Major</strong>, and{" "}
-                          <strong className="text-[#F1F5F9]">Cassiopeia</strong>{" "}
-                          physically warp across real 3D distances!
-                        </p>
-
                         {selectedStar && (
-                          <div className="mt-3 rounded-lg border border-white/[0.08] bg-[#04060C]/90 p-2.5 font-mono text-[10px]">
+                          <div className="mt-2.5 border-t border-white/10 pt-2.5 font-mono text-[10px]">
                             <div className="flex items-center justify-between">
                               <span className="font-semibold text-[#F1F5F9]">
                                 {selectedStar.name}
                               </span>
                               <span className="text-[#D4A373]">
-                                {selectedStar.spectralType}
+                                {selectedStar.spectralType} ·{" "}
+                                {selectedStar.distanceLy} ly
                               </span>
                             </div>
-                            <div className="mt-1 flex gap-3 text-[9.5px] text-[#94A3B8]">
-                              <span>
-                                DIST:{" "}
-                                <strong className="text-[#F1F5F9]">
-                                  {selectedStar.distanceLy === 0
-                                    ? "0 ly"
-                                    : `${selectedStar.distanceLy} ly`}
-                                </strong>
-                              </span>
-                              <span>
-                                B-V:{" "}
-                                <strong className="text-[#F1F5F9]">
-                                  {selectedStar.bv.toFixed(2)}
-                                </strong>
-                              </span>
-                            </div>
-                            <p className="mt-1.5 font-sans text-[11px] leading-relaxed text-[#94A3B8]">
+                            <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#94A3B8]">
                               {selectedStar.note}
                             </p>
                           </div>
@@ -480,99 +750,189 @@ export function CosmosObservatory() {
                       </div>
                     )}
 
+                    {/* TIER 4: MILKY WAY / ANDROMEDA + ANOMALY PROXIMITY SCANNER */}
                     {tier === "milky-way" && (
-                      <div className="glass-panel rounded-xl p-3.5 font-mono text-[10px]">
-                        <span className="block uppercase tracking-widest text-[#D4A373]">
-                          MILKY WAY BARRED SPIRAL
-                        </span>
-                        <div className="mt-2 space-y-1 text-[#94A3B8]">
-                          <div className="flex justify-between gap-4">
-                            <span>STELLAR DISK</span>
-                            <span className="text-[#F1F5F9]">~105,700 ly</span>
-                          </div>
-                          <div className="flex justify-between gap-4">
-                            <span>SOL ORION SPUR</span>
-                            <span className="text-[#D4A373]">26,670 ly (8.2 kpc)</span>
-                          </div>
-                          <div className="flex justify-between gap-4">
-                            <span>RENDERED STARS</span>
-                            <span className="text-[#F1F5F9]">
-                              {quality.galaxyStarCount.toLocaleString()} ({quality.label})
-                            </span>
-                          </div>
+                      <div className="rounded-xl border border-white/10 bg-[#04060C]/80 p-3.5 font-mono text-[10px] backdrop-blur-md">
+                        <div className="flex items-center justify-between gap-2 text-[#D4A373]">
+                          <span className="inline-flex items-center gap-1.5 uppercase tracking-widest">
+                            <Radio
+                              className={`h-3.5 w-3.5 ${
+                                (anomalyInfo?.signalStrength ?? 0) > 0.35
+                                  ? "animate-pulse"
+                                  : ""
+                              }`}
+                            />
+                            <span>Anomaly Scanner</span>
+                          </span>
+                          <span className="text-[9px] text-[#94A3B8]">
+                            {activeGalaxy === "andromeda"
+                              ? "M31 SECTOR"
+                              : "MILKY WAY"}
+                          </span>
                         </div>
+
+                        {anomalyInfo ? (
+                          <div className="mt-2.5 space-y-2">
+                            <div className="flex items-center justify-between text-[10px]">
+                              <span className="text-[#94A3B8]">
+                                Signal Detected
+                              </span>
+                              <span className="font-semibold text-[#F1F5F9]">
+                                {anomalyInfo.distanceLyFormatted}
+                              </span>
+                            </div>
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className="h-full bg-[#D4A373] transition-all duration-150"
+                                style={{
+                                  width: `${Math.max(
+                                    10,
+                                    Math.round(anomalyInfo.signalStrength * 100)
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                            <p className="text-[9.5px] text-[#94A3B8]">
+                              {anomalyInfo.nearest.name} — fly into the lensing
+                              sphere with WASD (or click it) to traverse.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFlyToTrigger({
+                                  id: Date.now(),
+                                  pos: anomalyInfo.nearest.position,
+                                })
+                              }
+                              className="w-full rounded-lg border border-[#D4A373]/45 bg-[#D4A373]/15 px-2.5 py-1.5 text-[10px] font-medium text-[#F1F5F9] transition-colors hover:bg-[#D4A373] hover:text-[#020308] cursor-pointer"
+                            >
+                              Jump to Nearest Anomaly
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[9.5px] text-[#94A3B8]">
+                            Scanning spacetime metric for gravitational-lens
+                            anomalies...
+                          </p>
+                        )}
                       </div>
                     )}
                   </motion.div>
 
-                  {/* Solar System Planet Mission Telemetry Drawer (Right Side) */}
+                  {/* Right Side Telemetry Drawer: Clicked Satellite (Tier 1) OR Locked Planet (Tier 2) */}
                   <AnimatePresence>
-                    {tier === "solar-system" && selectedPlanet && (
+                    {tier === "orbital" && selectedSatellite && (
                       <motion.aside
-                        initial={{ opacity: 0, x: 24 }}
+                        initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 24 }}
-                        className="glass-panel-strong absolute bottom-24 right-4 z-20 w-[calc(100vw-2rem)] max-w-xs rounded-2xl p-4 shadow-2xl sm:right-5"
+                        exit={{ opacity: 0, x: 20 }}
+                        className="absolute bottom-24 right-4 z-20 w-[calc(100vw-2rem)] max-w-xs rounded-2xl border border-white/10 bg-[#04060C]/88 p-4 font-mono backdrop-blur-md sm:right-5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="font-mono text-[9.5px] uppercase tracking-widest text-[#D4A373]">
-                              CAMERA LOCKED · EPHEMERIS
+                            <span className="text-[9px] uppercase tracking-widest text-[#D4A373]">
+                              SGP4 LIVE TELEMETRY · {selectedSatellite.group}
                             </span>
-                            <h3
-                              className="mt-0.5 text-2xl font-medium italic text-[#F1F5F9]"
-                              style={{ fontFamily: "var(--font-cormorant), serif" }}
-                            >
-                              {selectedPlanet.name}
+                            <h3 className="mt-1 text-sm font-semibold text-[#F1F5F9]">
+                              {selectedSatellite.name}
                             </h3>
-                            <p className="font-mono text-[10px] text-[#94A3B8]">
-                              {selectedPlanet.classification}
-                            </p>
                           </div>
                           <button
                             type="button"
-                            onClick={() => setSelectedPlanet(null)}
-                            aria-label="Unlock planet camera"
-                            className="rounded-lg border border-white/10 bg-[#04060C] p-1.5 text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
+                            onClick={() => setSelectedSatellite(null)}
+                            aria-label="Close satellite telemetry"
+                            className="rounded p-1 text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
 
-                        <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-white/[0.08] bg-[#04060C]/90 p-2.5 font-mono text-[10px]">
+                        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-3 text-[10px]">
                           <div>
-                            <span className="block text-[#94A3B8]">SEMI-MAJOR a</span>
+                            <span className="block text-[#94A3B8]">ALTITUDE</span>
+                            <span className="text-xs font-semibold text-[#D4A373]">
+                              {selectedSatellite.altitudeKm.toLocaleString()} km
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[#94A3B8]">VELOCITY</span>
+                            <span className="text-xs font-semibold text-[#F1F5F9]">
+                              {selectedSatellite.velocityKms} km/s
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[#94A3B8]">INCLINATION</span>
+                            <span className="text-xs text-[#F1F5F9]">
+                              {selectedSatellite.inclinationDeg}°
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[#94A3B8]">PERIOD</span>
+                            <span className="text-xs text-[#F1F5F9]">
+                              {selectedSatellite.periodMin} min
+                            </span>
+                          </div>
+                        </div>
+                      </motion.aside>
+                    )}
+
+                    {tier === "solar-system" && selectedPlanet && (
+                      <motion.aside
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 20 }}
+                        className="absolute bottom-24 right-4 z-20 w-[calc(100vw-2rem)] max-w-xs rounded-2xl border border-white/10 bg-[#04060C]/88 p-4 backdrop-blur-md sm:right-5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="font-mono text-[9px] uppercase tracking-widest text-[#D4A373]">
+                              CAMERA LOCKED · EPHEMERIS
+                            </span>
+                            <h3
+                              className="mt-0.5 text-2xl font-light italic text-[#F1F5F9]"
+                              style={{ fontFamily: "var(--font-cosmos-serif)" }}
+                            >
+                              {selectedPlanet.name}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPlanet(null)}
+                            aria-label="Unlock planet camera"
+                            className="rounded p-1 text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-2 border-y border-white/10 py-3 font-mono text-[10px]">
+                          <div>
+                            <span className="block text-[#94A3B8]">SEMI-MAJOR</span>
                             <span className="text-[#D4A373]">
                               {selectedPlanet.semiMajorAu} AU
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[#94A3B8]">ORBITAL VEL</span>
+                            <span className="block text-[#94A3B8]">VELOCITY</span>
                             <span className="text-[#F1F5F9]">
                               {selectedPlanet.velocityKms} km/s
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[#94A3B8]">ECCENTRICITY e</span>
+                            <span className="block text-[#94A3B8]">ECCENTRICITY</span>
                             <span className="text-[#F1F5F9]">
                               {selectedPlanet.eccentricity}
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[#94A3B8]">GRAVITY g</span>
+                            <span className="block text-[#94A3B8]">GRAVITY</span>
                             <span className="text-[#F1F5F9]">
                               {selectedPlanet.gravityMs2} m/s²
                             </span>
                           </div>
-                          <div className="col-span-2 border-t border-white/[0.06] pt-1.5">
-                            <span className="block text-[#94A3B8]">ATMOSPHERE</span>
-                            <span className="text-[#F1F5F9]">
-                              {selectedPlanet.atmosphere}
-                            </span>
-                          </div>
                         </div>
 
-                        <p className="mt-2.5 text-xs leading-relaxed text-[#94A3B8]">
+                        <p className="mt-3 text-xs leading-relaxed text-[#94A3B8]">
                           {selectedPlanet.summary}
                         </p>
 
@@ -582,13 +942,13 @@ export function CosmosObservatory() {
                           className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-[#F1F5F9] hover:border-[#D4A373] cursor-pointer"
                         >
                           <Unlock className="h-3 w-3 text-[#D4A373]" />
-                          <span>Return to Full System View</span>
+                          <span>Unlock Camera</span>
                         </button>
                       </motion.aside>
                     )}
                   </AnimatePresence>
 
-                  {/* Bottom-Center: 4-Tier Logarithmic Scale Ladder Bar */}
+                  {/* Bottom-Center: 4-Tier Scale Ladder Bar */}
                   <motion.div
                     initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -596,12 +956,16 @@ export function CosmosObservatory() {
                     className="absolute bottom-5 left-1/2 z-30 max-w-[94vw] -translate-x-1/2"
                   >
                     <div
-                      className="glass-panel-strong flex items-center gap-1 overflow-x-auto rounded-full p-1.5 shadow-2xl"
+                      className="flex items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#04060C]/82 p-1.5 backdrop-blur-md"
                       role="tablist"
                       aria-label="Cosmic scale zoom tiers"
                     >
                       {COSMIC_TIERS.map((item) => {
                         const isActive = tier === item.id;
+                        const displayLabel =
+                          item.id === "milky-way" && activeGalaxy === "andromeda"
+                            ? "Andromeda M31"
+                            : item.label;
                         return (
                           <button
                             key={item.id}
@@ -626,13 +990,16 @@ export function CosmosObservatory() {
                                 className="absolute inset-0 rounded-full bg-[#F1F5F9]"
                               />
                             )}
-                            <span className="relative z-10">{item.label}</span>
+                            <span className="relative z-10">{displayLabel}</span>
                             <span
                               className={`relative z-10 hidden text-[9.5px] sm:inline ${
                                 isActive ? "text-[#020308]/75" : "text-[#D4A373]/80"
                               }`}
                             >
-                              {item.scaleRange}
+                              {item.id === "milky-way" &&
+                              activeGalaxy === "andromeda"
+                                ? "2.54 Mly"
+                                : item.scaleRange}
                             </span>
                           </button>
                         );
@@ -640,58 +1007,207 @@ export function CosmosObservatory() {
                     </div>
                   </motion.div>
 
-                  {/* Scroll Cue to Live NASA & Archive */}
+                  {/* Scroll Cue to Research Hub */}
                   <a
                     href="#nasa-live"
-                    className="glass-panel absolute bottom-5 right-5 z-20 hidden items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8] transition-colors hover:text-[#F1F5F9] lg:inline-flex"
+                    className="absolute bottom-5 right-5 z-20 hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#04060C]/75 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8] backdrop-blur-md transition-colors hover:text-[#F1F5F9] lg:inline-flex"
                   >
-                    <span>NASA &amp; Archive</span>
+                    <span>Research &amp; NASA</span>
                     <ChevronDown className="h-3.5 w-3.5 text-[#D4A373]" />
                   </a>
                 </>
-              )}
-            </AnimatePresence>
-
-            {/* Cinematic Restore Pill */}
-            <AnimatePresence>
-              {cinematicMode && (
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.45 }}
-                  whileHover={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setCinematicMode(false)}
-                  className="glass-panel absolute right-5 top-5 z-30 inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-mono text-xs text-[#F1F5F9] cursor-pointer"
-                >
-                  <Eye className="h-3.5 w-3.5 text-[#D4A373]" />
-                  <span>Show HUD</span>
-                </motion.button>
               )}
             </AnimatePresence>
           </div>
         )}
 
         {/* =============================================================== */}
-        {/* MODE B: INTERACTIVE EXOPLANET TRANSIT PHOTOMETRY LAB            */}
+        {/* MODE B: GLSL RAYMARCHED BLACK HOLE + LIVE TIME DILATION CLOCKS  */}
+        {/* =============================================================== */}
+        {viewportMode === "singularity" && (
+          <div className="relative h-[96vh] min-h-[700px] w-full">
+            <SingularityCanvas
+              quality={quality}
+              speedLevel={speedLevel}
+              spin={bhSpin}
+              presetDistanceTrigger={bhPresetTrigger}
+              onTelemetry={setSingularityTelemetry}
+            />
+
+            {/* Subtle Relativistic Blueshift / Horizon Vignette */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
+              style={{
+                opacity: blueshiftIntensity * 0.8,
+                boxShadow:
+                  "inset 0 0 140px rgba(147, 197, 253, 0.35), inset 0 0 40px rgba(212, 163, 115, 0.22)",
+              }}
+            />
+
+            <AnimatePresence>
+              {!cinematicMode && (
+                <>
+                  {/* Poetic Title Overlay */}
+                  <div className="pointer-events-none absolute left-1/2 top-20 z-20 hidden -translate-x-1/2 text-center lg:block">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#D4A373]">
+                      SCHWARZSCHILD GEODESIC RAYMARCHER · DOPPLER BEAMING
+                    </span>
+                    <h1
+                      className="mt-1 text-4xl font-light italic text-[#F1F5F9]/95"
+                      style={{ fontFamily: "var(--font-cosmos-serif)" }}
+                    >
+                      Gravitational Time Dilation Horizon
+                    </h1>
+                  </div>
+
+                  {/* Side-by-Side Live Time Dilation Clocks (Bottom-Center) */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 14 }}
+                    className="absolute bottom-5 left-1/2 z-30 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 rounded-2xl border border-white/10 bg-[#04060C]/82 px-5 py-4 backdrop-blur-md"
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-center">
+                      {/* Ship Proper Time */}
+                      <div>
+                        <span className="block font-mono text-[9.5px] uppercase tracking-widest text-[#94A3B8]">
+                          Your Proper Time (Ship)
+                        </span>
+                        <span className="mt-0.5 block font-mono text-xl font-semibold text-[#F1F5F9]">
+                          {formatClockDuration(shipSeconds)}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#94A3B8]">
+                          1.00 s / s local
+                        </span>
+                      </div>
+
+                      {/* Earth Coordinate Time */}
+                      <div className="border-y border-white/10 py-3 sm:border-x sm:border-y-0 sm:px-5 sm:py-0">
+                        <span className="block font-mono text-[9.5px] uppercase tracking-widest text-[#D4A373]">
+                          Earth Mission Time
+                        </span>
+                        <span className="mt-0.5 block font-mono text-xl font-semibold text-[#D4A373]">
+                          {formatClockDuration(earthSeconds)}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#93C5FD]">
+                          {formatDilationRate(
+                            singularityTelemetry.earthSecondsPerShipSecond
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Relativistic Telemetry */}
+                      <div className="space-y-1 font-mono text-[10px]">
+                        <div className="flex justify-between">
+                          <span className="text-[#94A3B8]">RADIUS r / R_s</span>
+                          <span className="text-[#F1F5F9]">
+                            {singularityTelemetry.rOverRs.toFixed(3)} R_s
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#94A3B8]">dτ / dt</span>
+                          <span className="text-[#F1F5F9]">
+                            {singularityTelemetry.dilationFactor.toFixed(4)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#94A3B8]">REDSHIFT z</span>
+                          <span className="text-[#93C5FD]">
+                            {singularityTelemetry.redshiftZ > 999
+                              ? `${(singularityTelemetry.redshiftZ / 1000).toFixed(1)}k`
+                              : singularityTelemetry.redshiftZ.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Left Flight Approach Presets & Spin Control */}
+                  <div className="absolute left-4 top-20 z-20 w-60 rounded-xl border border-white/10 bg-[#04060C]/78 p-3.5 font-mono text-[10px] backdrop-blur-md sm:left-5">
+                    <span className="block uppercase tracking-widest text-[#D4A373]">
+                      APPROACH HORIZON (WASD)
+                    </span>
+                    <div className="mt-2.5 flex flex-col gap-1.5">
+                      {[
+                        { label: "Safe Orbit (9.0 R_s)", dist: 9.0 },
+                        { label: "Photon Sphere (1.55 R_s)", dist: 1.55 },
+                        { label: "Horizon Brink (1.05 R_s)", dist: 1.05 },
+                      ].map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() =>
+                            setBhPresetTrigger({
+                              id: Date.now(),
+                              distance: p.dist,
+                            })
+                          }
+                          className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-left text-[10px] text-[#F1F5F9] transition-colors hover:border-[#D4A373] cursor-pointer"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="mt-3 block border-t border-white/10 pt-2.5">
+                      <div className="mb-1 flex justify-between text-[#94A3B8]">
+                        <span>DISK DOPPLER / SPIN</span>
+                        <span className="text-[#F1F5F9]">{bhSpin.toFixed(2)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={0.98}
+                        step={0.02}
+                        value={bhSpin}
+                        onChange={(e) => setBhSpin(Number(e.target.value))}
+                        className="h-1 w-full cursor-pointer accent-[#D4A373]"
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* Subtle Exit Cinematic Restore Pill */}
+        <AnimatePresence>
+          {cinematicMode && viewportMode !== "transit-lab" && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.45 }}
+              whileHover={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCinematicMode(false)}
+              className="absolute right-5 top-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#04060C]/80 px-3.5 py-2 font-mono text-xs text-[#F1F5F9] backdrop-blur-md cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5 text-[#D4A373]" />
+              <span>Show HUD</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        {/* =============================================================== */}
+        {/* MODE C: INTERACTIVE EXOPLANET TRANSIT PHOTOMETRY LAB            */}
         {/* =============================================================== */}
         {viewportMode === "transit-lab" && (
           <div className="mx-auto flex min-h-[94vh] max-w-7xl flex-col justify-center px-4 pb-12 pt-20 sm:px-6 lg:px-8">
-            {/* Lab Header */}
-            <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#D4A373]">
-                  ASTROPHYSICS + ML BRIDGE // KEPLER &amp; TESS PHOTOMETRY
+                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#D4A373]">
+                  ASTROPHYSICS + ML BRIDGE · KEPLER &amp; TESS PHOTOMETRY
                 </span>
                 <h1
-                  className="mt-1 text-3xl font-normal italic text-[#F1F5F9] sm:text-4xl"
-                  style={{ fontFamily: "var(--font-cormorant), serif" }}
+                  className="mt-1.5 text-4xl font-light italic text-[#F1F5F9] sm:text-5xl"
+                  style={{ fontFamily: "var(--font-cosmos-serif)" }}
                 >
                   Exoplanet Transit Photometry Lab
                 </h1>
               </div>
 
-              {/* Quick Presets */}
               <div className="flex flex-wrap items-center gap-2">
                 {TRANSIT_PRESETS.map((preset) => {
                   const active = activePresetId === preset.id;
@@ -702,16 +1218,14 @@ export function CosmosObservatory() {
                       onClick={() =>
                         updateTransitParams(() => preset.params, preset.id)
                       }
-                      className={`rounded-xl border px-3 py-2 text-left font-mono transition-colors cursor-pointer ${
+                      className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] transition-colors cursor-pointer ${
                         active
                           ? "border-[#D4A373] bg-[#D4A373]/15 text-[#F1F5F9]"
-                          : "border-white/10 bg-[#080A10] text-[#94A3B8] hover:border-white/25 hover:text-[#F1F5F9]"
+                          : "border-white/10 bg-white/[0.02] text-[#94A3B8] hover:border-white/25 hover:text-[#F1F5F9]"
                       }`}
                     >
-                      <span className="block text-[11px] font-semibold">
-                        {preset.label}
-                      </span>
-                      <span className="block text-[9px] text-[#D4A373]">
+                      <span>{preset.label}</span>
+                      <span className="ml-1.5 text-[9.5px] text-[#D4A373]">
                         {preset.badge}
                       </span>
                     </button>
@@ -720,23 +1234,17 @@ export function CosmosObservatory() {
               </div>
             </div>
 
-            {/* Split-Screen 3D Star-Planet Viewport + Live Light Curve & Sliders */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* Left: Live 3D Limb-Darkened Host Star & Transiting Planet */}
-              <div className="glass-panel relative h-[360px] overflow-hidden rounded-2xl sm:h-[460px] lg:col-span-6 lg:h-[540px]">
+              <div className="relative h-[360px] overflow-hidden border border-white/10 bg-[#020308] sm:h-[460px] lg:col-span-6 lg:h-[520px]">
                 <div className="pointer-events-none absolute left-4 top-3.5 z-10 font-mono text-[10px] uppercase tracking-widest text-[#94A3B8]">
                   LINE-OF-SIGHT TELESCOPE APERTURE
                 </div>
-                <div className="pointer-events-none absolute right-4 top-3.5 z-10 rounded-full border border-white/10 bg-[#020308]/80 px-2.5 py-0.5 font-mono text-[9.5px] text-[#D4A373]">
-                  LIMB DARKENING ON
-                </div>
-
                 <ExoplanetTransitCanvas
                   params={transitParams}
                   quality={quality}
                   onSample={handleTransitSample}
                 />
-
                 <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 z-10 flex items-center justify-between font-mono text-[10px] text-[#94A3B8]">
                   <span>
                     R_p / R_* = {transitParams.planetRadiusRatio.toFixed(4)}
@@ -745,8 +1253,8 @@ export function CosmosObservatory() {
                 </div>
               </div>
 
-              {/* Right: Live Photometry Light-Curve Plot + Interactive Sliders */}
-              <div className="glass-panel flex flex-col justify-between gap-5 rounded-2xl p-5 lg:col-span-6">
+              {/* Right: Live Light Curve & Sliders */}
+              <div className="flex flex-col justify-between gap-6 lg:col-span-6">
                 <TransitLightCurvePlot
                   params={transitParams}
                   samples={transitSamples}
@@ -754,8 +1262,7 @@ export function CosmosObservatory() {
                   showMlFit={showMlFit}
                 />
 
-                {/* Interactive Lab Controls */}
-                <div className="space-y-3.5 border-t border-white/[0.08] pt-4 font-mono text-[10.5px]">
+                <div className="space-y-4 border-t border-white/10 pt-5 font-mono text-[10.5px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 uppercase tracking-widest text-[#D4A373]">
                       <Sliders className="h-3.5 w-3.5" />
@@ -768,7 +1275,7 @@ export function CosmosObservatory() {
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] transition-colors cursor-pointer ${
                         showMlFit
                           ? "border-[#D4A373] bg-[#D4A373]/15 text-[#F1F5F9]"
-                          : "border-white/15 bg-[#04060C] text-[#94A3B8]"
+                          : "border-white/15 bg-white/[0.02] text-[#94A3B8]"
                       }`}
                     >
                       <Sparkles className="h-3 w-3 text-[#D4A373]" />
@@ -780,7 +1287,7 @@ export function CosmosObservatory() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label className="block">
                       <div className="mb-1 flex justify-between text-[#94A3B8]">
                         <span>PLANET RADIUS (R_p / R_*)</span>
@@ -881,14 +1388,13 @@ export function CosmosObservatory() {
       </section>
 
       {/* ================================================================= */}
-      {/* PRESERVED BELOW-THE-FOLD: LIVE NASA, JWST GALLERY & COSMIC ARCHIVE */}
+      {/* OPEN EDITORIAL SECTIONS BELOW THE 3D OBSERVATORY                  */}
       {/* ================================================================= */}
       <NasaLivePanel />
       <DeepSpaceGallery />
-      <CosmicArchive />
+      <FrontierResearchLibrary />
 
-      {/* Minimal Observatory Footer */}
-      <footer className="border-t border-white/[0.08] py-10">
+      <footer className="border-t border-white/10 py-12">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 font-mono text-xs text-[#94A3B8] sm:px-6 lg:px-8">
           <span>COSMOS OBSERVATORY // PARITOSH JAIN · IIT (BHU)</span>
           <Link

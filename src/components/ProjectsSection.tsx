@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Github, ArrowUpRight, FileText } from "lucide-react";
+import { Github, ArrowUpRight, FileText, Lock } from "lucide-react";
 import { portfolioData, type Project } from "@/data/portfolio";
 import { ProjectPlaceholderSVG } from "./ProjectPlaceholderSVG";
 import { TiltCard } from "./TiltCard";
@@ -151,7 +151,8 @@ export function ProjectsSection() {
                       <div className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#020308]/80 px-3 py-1 font-mono text-[10px] font-medium text-primary backdrop-blur-md">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            project.status === "Active"
+                            project.status === "Active" ||
+                            project.status === "Simulation Complete"
                               ? "bg-emerald-400"
                               : project.status === "In Progress"
                               ? "bg-accent"
@@ -215,16 +216,34 @@ export function ProjectsSection() {
                       {/* Tactile Conditional Actions */}
                       <div className="mt-8 flex items-center gap-3 border-t border-white/[0.06] pt-6">
                         {hasGithub && project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="group/btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
-                          >
-                            <Github className="h-3.5 w-3.5" />
-                            <span>GitHub</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-                          </a>
+                          <div className="group/repo relative flex-1">
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={project.githubTooltip}
+                              className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
+                            >
+                              {project.githubPrivate ? (
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-accent" />
+                              ) : (
+                                <Github className="h-3.5 w-3.5 shrink-0" />
+                              )}
+                              <span className="truncate">
+                                {project.githubLabel || "GitHub"}
+                              </span>
+                              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+                            </a>
+
+                            {project.githubPrivate && project.githubTooltip && (
+                              <div
+                                role="tooltip"
+                                className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2.5 w-64 -translate-x-1/2 rounded-xl border border-white/10 bg-[#04060C]/95 p-3 font-mono text-[10px] leading-relaxed text-secondary opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-200 group-hover/repo:opacity-100 group-focus-within/repo:opacity-100"
+                              >
+                                {project.githubTooltip}
+                              </div>
+                            )}
+                          </div>
                         )}
 
                         <button

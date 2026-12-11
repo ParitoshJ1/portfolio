@@ -16,6 +16,13 @@ import { Tier1OrbitalScene } from "./Tier1OrbitalScene";
 import { Tier2SolarSystemScene } from "./Tier2SolarSystemScene";
 import { Tier3LocalStarsScene } from "./Tier3LocalStarsScene";
 import { Tier4MilkyWayScene } from "./Tier4MilkyWayScene";
+import { AndromedaScene } from "./AndromedaScene";
+import { FreeFlightController } from "./FreeFlightController";
+import type {
+  SatelliteSubToggles,
+  SelectedSatelliteInfo,
+} from "./LiveSatellitesLayer";
+import type { AnomalyProximityInfo, WormholeNode } from "./WormholeAnomaly";
 
 function mulberry32(seed: number) {
   return function () {
@@ -72,7 +79,7 @@ function ObservatoryStarDome({ quality }: { quality: QualityProfile }) {
     const km = new THREE.Color("#E2BC93");
 
     for (let i = 0; i < count; i++) {
-      const r = 95 + rand() * 140;
+      const r = 110 + rand() * 140;
       const theta = rand() * Math.PI * 2;
       const phi = Math.acos(2 * rand() - 1);
       const i3 = i * 3;
@@ -131,16 +138,26 @@ export interface ScaleTelemetry {
 
 function formatScaleTelemetry(
   tier: CosmicScaleTier,
+  activeGalaxy: "milky-way" | "andromeda",
   camDist: number
 ): ScaleTelemetry {
+  if (tier === "milky-way" && activeGalaxy === "andromeda") {
+    const kpc = camDist * 0.85;
+    const ly = Math.round(kpc * 3261.56);
+    return {
+      distanceFormatted: `${kpc.toFixed(1)} kpc (${(ly / 1000).toFixed(0)}k ly)`,
+      unitLabel: "M31 GALACTOCENTRIC",
+      tierLabel: "ANDROMEDA (M31) · 2.537 Mly",
+    };
+  }
+
   switch (tier) {
     case "orbital": {
-      // Earth radius = 2.25 scene units -> 6,371 km => ~2,831 km/unit
       const km = Math.round(camDist * 2831);
       return {
         distanceFormatted: `${km.toLocaleString()} km`,
         unitLabel: "GEOCENTRIC RANGE",
-        tierLabel: "ORBITAL · LEO/LUNAR",
+        tierLabel: "ORBITAL · LEO / MEO / GEO",
       };
     }
     case "solar-system": {
@@ -152,7 +169,6 @@ function formatScaleTelemetry(
       };
     }
     case "local-stars": {
-      // Inverse of log compression r = 3.8 * ln(1 + 0.9*ly)
       const ly = Math.max(0.5, (Math.exp(camDist / 6.2) - 1) * 4.5);
       return {
         distanceFormatted:
@@ -162,7 +178,6 @@ function formatScaleTelemetry(
       };
     }
     case "milky-way": {
-      // Disk radius 21 units ≈ 15.3 kpc (50,000 ly) => ~0.73 kpc/unit
       const kpc = camDist * 0.73;
       const ly = Math.round(kpc * 3261.56);
       return {
@@ -176,15 +191,21 @@ function formatScaleTelemetry(
 
 interface ScaleCameraRigProps {
   tier: CosmicScaleTier;
+  activeGalaxy: "milky-way" | "andromeda";
+  speedLevel: number;
   selectedPlanet: SolarPlanetSpec | null;
   lockedTargetRef: React.MutableRefObject<THREE.Vector3>;
+  flyToPositionTrigger: { id: number; pos: [number, number, number] } | null;
   onTelemetry: (t: ScaleTelemetry) => void;
 }
 
 function ScaleCameraRig({
   tier,
+  activeGalaxy,
+  speedLevel,
   selectedPlanet,
   lockedTargetRef,
+  flyToPositionTrigger,
   onTelemetry,
 }: ScaleCameraRigProps) {
   const { camera } = useThree();
@@ -193,32 +214,53 @@ function ScaleCameraRig({
   const flyProgressRef = React.useRef(0);
   const startPosRef = React.useRef(new THREE.Vector3());
   const destPosRef = React.useRef(new THREE.Vector3(5.4, 2.2, 7.6));
+  const destTargetRef = React.useRef(new THREE.Vector3(0, 0, 0));
   const lastTelemetryRef = React.useRef(0);
-  const prevTierRef = React.useRef<CosmicScaleTier | null>(null);
+  const prevKeyRef = React.useRef<string | null>(null);
   const prevPlanetIdRef = React.useRef<string | null>(null);
   const prevLockedPosRef = React.useRef(new THREE.Vector3());
 
-  // Smooth fly-through when switching scale tier
+  // Fly smoothly on tier or galaxy change
   React.useEffect(() => {
+    const key = `${tier}-${activeGalaxy}`;
     const meta = COSMIC_TIERS.find((t) => t.id === tier) ?? COSMIC_TIERS[0];
-    if (prevTierRef.current === null) {
-      prevTierRef.current = tier;
-      camera.position.set(...meta.defaultCamera);
+    const camTarget: [number, number, number] =
+      tier === "milky-way" && activeGalaxy === "andromeda"
+        ? [0, 18, 32]
+        : meta.defaultCamera;
+
+    if (prevKeyRef.current === null) {
+      prevKeyRef.current = key;
+      camera.position.set(...camTarget);
       return;
     }
 
-    if (prevTierRef.current !== tier) {
-      prevTierRef.current = tier;
+    if (prevKeyRef.current !== key) {
+      prevKeyRef.current = key;
       startPosRef.current.copy(camera.position);
-      destPosRef.current.set(...meta.defaultCamera);
+      destPosRef.current.set(...camTarget);
+      destTargetRef.current.set(0, 0, 0);
       flyProgressRef.current = 0;
       flyingRef.current = true;
       lockedTargetRef.current.set(0, 0, 0);
       prevLockedPosRef.current.set(0, 0, 0);
     }
-  }, [tier, camera, lockedTargetRef]);
+  }, [tier, activeGalaxy, camera, lockedTargetRef]);
 
-  // Smoothly frame a clicked planet in Solar System tier
+  // Smooth fly to nearest wormhole anomaly when button clicked
+  React.useEffect(() => {
+    if (!flyToPositionTrigger) return;
+    const [wx, wy, wz] = flyToPositionTrigger.pos;
+    startPosRef.current.copy(camera.position);
+    destTargetRef.current.set(wx, wy, wz);
+    // Stop cleanly right outside the wormhole threshold (distance ~3.3) so user sees the lens & can nudge W or click to enter
+    const dir = new THREE.Vector3(wx, wy, wz).normalize();
+    destPosRef.current.set(wx + dir.x * 3.1, wy + 0.9, wz + dir.z * 3.1);
+    flyProgressRef.current = 0;
+    flyingRef.current = true;
+  }, [flyToPositionTrigger, camera]);
+
+  // Smoothly frame clicked Solar System planet
   React.useEffect(() => {
     if (tier !== "solar-system") return;
     const nextId = selectedPlanet?.id ?? null;
@@ -227,6 +269,7 @@ function ScaleCameraRig({
       if (selectedPlanet) {
         const offset = Math.max(2.4, selectedPlanet.sceneRadius * 5.2);
         startPosRef.current.copy(camera.position);
+        destTargetRef.current.copy(lockedTargetRef.current);
         destPosRef.current.set(
           lockedTargetRef.current.x + offset,
           lockedTargetRef.current.y + offset * 0.52,
@@ -237,6 +280,7 @@ function ScaleCameraRig({
         prevLockedPosRef.current.copy(lockedTargetRef.current);
       } else {
         startPosRef.current.copy(camera.position);
+        destTargetRef.current.set(0, 0, 0);
         destPosRef.current.set(0, 22, 34);
         flyProgressRef.current = 0;
         flyingRef.current = true;
@@ -254,6 +298,7 @@ function ScaleCameraRig({
 
       if (tier === "solar-system" && selectedPlanet) {
         const offset = Math.max(2.4, selectedPlanet.sceneRadius * 5.2);
+        destTargetRef.current.copy(lockedTargetRef.current);
         destPosRef.current.set(
           lockedTargetRef.current.x + offset,
           lockedTargetRef.current.y + offset * 0.52,
@@ -262,7 +307,7 @@ function ScaleCameraRig({
       }
 
       camera.position.lerpVectors(startPosRef.current, destPosRef.current, eased);
-      controlsRef.current.target.lerp(lockedTargetRef.current, 0.16);
+      controlsRef.current.target.lerp(destTargetRef.current, 0.16);
       controlsRef.current.update();
 
       if (p >= 1) {
@@ -270,7 +315,6 @@ function ScaleCameraRig({
         prevLockedPosRef.current.copy(lockedTargetRef.current);
       }
     } else if (tier === "solar-system" && selectedPlanet && controlsRef.current) {
-      // Carry camera along smoothly with the locked orbiting planet while allowing full user orbiting
       const deltaMove = new THREE.Vector3().subVectors(
         lockedTargetRef.current,
         prevLockedPosRef.current
@@ -283,7 +327,6 @@ function ScaleCameraRig({
       prevLockedPosRef.current.copy(lockedTargetRef.current);
     }
 
-    // Update live scale telemetry (~6 Hz)
     const now = state.clock.getElapsedTime();
     if (now - lastTelemetryRef.current > 0.16) {
       lastTelemetryRef.current = now;
@@ -291,42 +334,64 @@ function ScaleCameraRig({
         tier === "solar-system" && selectedPlanet
           ? camera.position.distanceTo(lockedTargetRef.current)
           : camera.position.length();
-      onTelemetry(formatScaleTelemetry(tier, dist));
+      onTelemetry(formatScaleTelemetry(tier, activeGalaxy, dist));
     }
   });
 
   const minDistance =
-    tier === "orbital" ? 3.4 : tier === "solar-system" ? 1.5 : 2.5;
+    tier === "orbital" ? 3.2 : tier === "solar-system" ? 1.5 : 1.8;
   const maxDistance =
-    tier === "orbital" ? 20 : tier === "solar-system" ? 85 : 68;
+    tier === "orbital" ? 26 : tier === "solar-system" ? 95 : 85;
 
   return (
-    <OrbitControls
-      ref={controlsRef}
-      enableDamping
-      dampingFactor={0.055}
-      enablePan={tier === "local-stars"}
-      minDistance={minDistance}
-      maxDistance={maxDistance}
-      rotateSpeed={0.65}
-      zoomSpeed={0.9}
-      onStart={() => {
-        flyingRef.current = false;
-        prevLockedPosRef.current.copy(lockedTargetRef.current);
-      }}
-    />
+    <>
+      <OrbitControls
+        ref={controlsRef}
+        enableDamping
+        dampingFactor={0.055}
+        enablePan={true}
+        minDistance={minDistance}
+        maxDistance={maxDistance}
+        rotateSpeed={0.65}
+        zoomSpeed={0.9}
+        onStart={() => {
+          flyingRef.current = false;
+          prevLockedPosRef.current.copy(lockedTargetRef.current);
+        }}
+      />
+
+      <FreeFlightController
+        controlsRef={controlsRef}
+        speedLevel={speedLevel}
+        minOriginDistance={tier === "orbital" ? 2.85 : 0.4}
+        maxOriginDistance={95}
+        onUserFly={() => {
+          flyingRef.current = false;
+        }}
+      />
+    </>
   );
 }
 
 interface CosmicZoomCanvasProps {
   tier: CosmicScaleTier;
+  activeGalaxy: "milky-way" | "andromeda";
   quality: QualityProfile;
+  speedLevel: number;
   daysPerSecond: number;
   selectedPlanet: SolarPlanetSpec | null;
   onSelectPlanet: (planet: SolarPlanetSpec | null) => void;
   showConstellations: boolean;
   selectedStar: RealStarEntry | null;
   onSelectStar: (star: RealStarEntry) => void;
+  liveSatellitesEnabled: boolean;
+  satelliteToggles: SatelliteSubToggles;
+  selectedSatellite: SelectedSatelliteInfo | null;
+  onSelectSatellite: (sat: SelectedSatelliteInfo | null) => void;
+  onSatellitesLoaded?: (source: "live" | "fallback", total: number) => void;
+  flyToPositionTrigger: { id: number; pos: [number, number, number] } | null;
+  onAnomalyProximity: (info: AnomalyProximityInfo) => void;
+  onEnterWormhole: (wh: WormholeNode) => void;
   cinematicMode: boolean;
   onJumpToTier: (tier: CosmicScaleTier) => void;
   onTelemetry: (t: ScaleTelemetry) => void;
@@ -334,13 +399,23 @@ interface CosmicZoomCanvasProps {
 
 export default function CosmicZoomCanvas({
   tier,
+  activeGalaxy,
   quality,
+  speedLevel,
   daysPerSecond,
   selectedPlanet,
   onSelectPlanet,
   showConstellations,
   selectedStar,
   onSelectStar,
+  liveSatellitesEnabled,
+  satelliteToggles,
+  selectedSatellite,
+  onSelectSatellite,
+  onSatellitesLoaded,
+  flyToPositionTrigger,
+  onAnomalyProximity,
+  onEnterWormhole,
   cinematicMode,
   onJumpToTier,
   onTelemetry,
@@ -351,7 +426,7 @@ export default function CosmicZoomCanvas({
     <div className="h-full w-full bg-[#020308]">
       <Canvas
         key={quality.id}
-        camera={{ position: [5.4, 2.2, 7.6], fov: 45, near: 0.1, far: 420 }}
+        camera={{ position: [5.4, 2.2, 7.6], fov: 45, near: 0.1, far: 450 }}
         dpr={quality.dpr}
         gl={{
           antialias: quality.antialias,
@@ -361,20 +436,30 @@ export default function CosmicZoomCanvas({
         }}
       >
         <color attach="background" args={["#020308"]} />
-        {/* Near-zero ambient lighting so night sides stay genuinely pitch-black */}
         <ambientLight intensity={0.025} />
 
         <ObservatoryStarDome quality={quality} />
 
         <ScaleCameraRig
           tier={tier}
+          activeGalaxy={activeGalaxy}
+          speedLevel={speedLevel}
           selectedPlanet={selectedPlanet}
           lockedTargetRef={lockedTargetRef}
+          flyToPositionTrigger={flyToPositionTrigger}
           onTelemetry={onTelemetry}
         />
 
         {tier === "orbital" && (
-          <Tier1OrbitalScene quality={quality} cinematicMode={cinematicMode} />
+          <Tier1OrbitalScene
+            quality={quality}
+            cinematicMode={cinematicMode}
+            liveSatellitesEnabled={liveSatellitesEnabled}
+            satelliteToggles={satelliteToggles}
+            selectedSatellite={selectedSatellite}
+            onSelectSatellite={onSelectSatellite}
+            onSatellitesLoaded={onSatellitesLoaded}
+          />
         )}
 
         {tier === "solar-system" && (
@@ -398,11 +483,22 @@ export default function CosmicZoomCanvas({
           />
         )}
 
-        {tier === "milky-way" && (
+        {tier === "milky-way" && activeGalaxy === "milky-way" && (
           <Tier4MilkyWayScene
             quality={quality}
             cinematicMode={cinematicMode}
             onJumpToLocalStars={() => onJumpToTier("local-stars")}
+            onAnomalyProximity={onAnomalyProximity}
+            onEnterWormhole={onEnterWormhole}
+          />
+        )}
+
+        {tier === "milky-way" && activeGalaxy === "andromeda" && (
+          <AndromedaScene
+            quality={quality}
+            cinematicMode={cinematicMode}
+            onProximity={onAnomalyProximity}
+            onReturnToMilkyWay={onEnterWormhole}
           />
         )}
       </Canvas>
