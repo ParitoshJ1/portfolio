@@ -16,6 +16,218 @@ export function ProjectPlaceholderSVG({ type }: ProjectPlaceholderSVGProps) {
       <span className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-white/25" />
       <span className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-accent/60" />
 
+      {type === "nidar-dual" && (
+        <svg
+          viewBox="0 0 360 190"
+          className="h-full w-full max-w-[340px]"
+          fill="none"
+          aria-hidden="true"
+        >
+          {/* Vertical Split Divider: Track 01 Outdoor Swarm | Track 02 Indoor SLAM */}
+          <line
+            x1="180"
+            y1="20"
+            x2="180"
+            y2="162"
+            stroke="rgba(255,255,255,0.12)"
+            strokeDasharray="3 4"
+          />
+
+          {/* LEFT: Track 01 RescueSwarm (Outdoor Multi-UAV) */}
+          <line x1="62" y1="64" x2="122" y2="112" stroke="#94A3B8" strokeWidth="1.5" />
+          <line x1="122" y1="64" x2="62" y2="112" stroke="#94A3B8" strokeWidth="1.5" />
+          {[
+            [62, 64],
+            [122, 64],
+            [62, 112],
+            [122, 112],
+          ].map(([cx, cy], idx) => (
+            <g key={idx}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r="16"
+                stroke="#94A3B8"
+                strokeWidth="1"
+                strokeDasharray="4 3"
+                opacity="0.7"
+              />
+              <circle cx={cx} cy={cy} r="2.8" fill="#D4A373" />
+            </g>
+          ))}
+          <rect
+            x="80"
+            y="77"
+            width="24"
+            height="22"
+            rx="4"
+            fill="#080A10"
+            stroke="#F1F5F9"
+            strokeWidth="1.1"
+          />
+          <circle cx="92" cy="88" r="4.5" stroke="#D4A373" strokeWidth="1.1" />
+          {/* Secondary Swarm Scout Marker */}
+          <circle cx="148" cy="46" r="6" stroke="#D4A373" strokeWidth="1" strokeDasharray="2 2" />
+          <circle cx="148" cy="46" r="2" fill="#F1F5F9" />
+          <path d="M104 82 Q126 60 143 49" stroke="#D4A373" strokeWidth="0.9" strokeDasharray="3 3" opacity="0.75" />
+          <text
+            x="24"
+            y="34"
+            fill="#D4A373"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            01 // RESCUESWARM
+          </text>
+
+          {/* RIGHT: Track 02 AirMouse (15m x 15m Indoor SLAM Maze) */}
+          <rect
+            x="202"
+            y="44"
+            width="132"
+            height="104"
+            stroke="#94A3B8"
+            strokeWidth="1.4"
+          />
+          <line x1="202" y1="88" x2="202" y2="108" stroke="#04060B" strokeWidth="3.5" />
+          <path
+            d="M242 44 V92 M242 118 V148 M282 70 H318 M282 70 V120 H312"
+            stroke="#94A3B8"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M198 98 H222 V62 H264 V132 H302 V92 H324"
+            stroke="#D4A373"
+            strokeWidth="1.3"
+            strokeDasharray="3 3"
+          />
+          <circle cx="264" cy="96" r="4.5" fill="#080A10" stroke="#F1F5F9" strokeWidth="1.2" />
+          <circle cx="264" cy="96" r="14" stroke="#D4A373" strokeWidth="0.8" strokeDasharray="2 3" opacity="0.65" />
+          {[
+            [222, 62],
+            [302, 92],
+            [324, 62],
+          ].map(([cx, cy], idx) => (
+            <g key={idx}>
+              <circle cx={cx} cy={cy} r="4.5" stroke="#34D399" strokeWidth="1.1" />
+              <circle cx={cx} cy={cy} r="1.8" fill="#34D399" />
+            </g>
+          ))}
+          <text
+            x="202"
+            y="34"
+            fill="#34D399"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            02 // AIRMOUSE · SIM COMPLETE
+          </text>
+
+          <text
+            x="24"
+            y="176"
+            fill="#94A3B8"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            NIDAR 25–26 // TEAM NETRA · ROS 2 + GAZEBO + PX4
+          </text>
+        </svg>
+      )}
+
+      {type === "cosmos" && (
+        <svg
+          viewBox="0 0 360 190"
+          className="h-full w-full max-w-[340px]"
+          fill="none"
+          aria-hidden="true"
+        >
+          {/* Relativistic Accretion Lensing Halo */}
+          <ellipse
+            cx="180"
+            cy="92"
+            rx="108"
+            ry="22"
+            transform="rotate(-11 180 92)"
+            stroke="#D4A373"
+            strokeWidth="1.4"
+            opacity="0.9"
+          />
+          <ellipse
+            cx="180"
+            cy="92"
+            rx="84"
+            ry="15"
+            transform="rotate(-11 180 92)"
+            stroke="#F1F5F9"
+            strokeWidth="0.9"
+            strokeDasharray="5 4"
+            opacity="0.65"
+          />
+          {/* Gravitational Lensing Upper & Lower Arcs */}
+          <circle
+            cx="180"
+            cy="92"
+            r="38"
+            stroke="#D4A373"
+            strokeWidth="1.1"
+            opacity="0.6"
+          />
+          <circle
+            cx="180"
+            cy="92"
+            r="27"
+            fill="#020308"
+            stroke="#F1F5F9"
+            strokeWidth="1.5"
+          />
+          {/* Satellite SGP4 Orbit Ring */}
+          <ellipse
+            cx="180"
+            cy="92"
+            rx="126"
+            ry="52"
+            transform="rotate(18 180 92)"
+            stroke="#94A3B8"
+            strokeWidth="0.9"
+            strokeDasharray="3 5"
+            opacity="0.55"
+          />
+          <circle cx="294" cy="110" r="3" fill="#34D399" />
+          <circle cx="72" cy="68" r="2.2" fill="#F1F5F9" />
+          <circle cx="252" cy="42" r="1.8" fill="#D4A373" />
+          <circle cx="110" cy="138" r="1.6" fill="#94A3B8" />
+
+          <text
+            x="24"
+            y="32"
+            fill="#D4A373"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            dτ/dt = √(1 - Rs/r)
+          </text>
+          <text
+            x="248"
+            y="32"
+            fill="#94A3B8"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            SGP4 // LIVE
+          </text>
+          <text
+            x="24"
+            y="176"
+            fill="#94A3B8"
+            fontSize="7.5"
+            fontFamily="var(--font-jetbrains-mono)"
+          >
+            OBSERVATORY // GLSL RAYMARCHING + WEBGL + NASA API
+          </text>
+        </svg>
+      )}
+
       {type === "uav" && (
         <svg
           viewBox="0 0 360 190"

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { Github, Sparkles, ArrowUpRight, GitBranch } from "lucide-react";
+import { Github, ArrowUpRight, GitBranch } from "lucide-react";
 import { portfolioData, type GitHubRepoSummary } from "@/data/portfolio";
 import { SpotlightCard } from "./SpotlightCard";
 import { GitHubHeatmap30d } from "./GitHubHeatmap30d";
 import { LeetCodeCard } from "./LeetCodeCard";
 import { Reveal } from "./MotionPrimitives";
+import { MlProgressEditorialStrip } from "./MlProgressLive";
 
 interface MlAndCodeSectionProps {
   repos: GitHubRepoSummary[];
@@ -15,15 +15,7 @@ interface MlAndCodeSectionProps {
 }
 
 export function MlAndCodeSection({ repos, repoSource }: MlAndCodeSectionProps) {
-  const { github, hundredDaysOfMl } = portfolioData.mlAndCode;
-  const prefersReduced = useReducedMotion();
-  const mlPercent = Math.min(
-    100,
-    Math.max(
-      0,
-      Math.round((hundredDaysOfMl.currentDay / hundredDaysOfMl.totalDays) * 100)
-    )
-  );
+  const { github } = portfolioData.mlAndCode;
 
   return (
     <section
@@ -135,56 +127,9 @@ export function MlAndCodeSection({ repos, repoSource }: MlAndCodeSectionProps) {
           </Reveal>
         </div>
 
-        {/* Unboxed Open 100 Days of ML Progress Strip Directly on Deep Space */}
+        {/* Live Latest Lab Note Strip Directly on Deep Space (ml-astro-workspace/PROGRESS_LOG.md) */}
         <Reveal delay={0.12}>
-          <div className="mt-14 border-t border-white/[0.06] pt-10">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-              <div className="max-w-[62ch]">
-                <div className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-widest text-accent">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>100 Days of ML · Public Engineering Log</span>
-                </div>
-                <p className="mt-3 text-base leading-[1.7] text-primary">
-                  Current focus:{" "}
-                  <span className="text-secondary">
-                    {hundredDaysOfMl.currentTopic}
-                  </span>
-                </p>
-              </div>
-
-              <div className="flex items-center gap-6">
-                <div className="font-mono text-right">
-                  <span className="text-2xl font-bold text-primary">
-                    Day {hundredDaysOfMl.currentDay}
-                  </span>
-                  <span className="text-sm text-secondary">
-                    {" "}
-                    / {hundredDaysOfMl.totalDays}
-                  </span>
-                </div>
-
-                <a
-                  href={hundredDaysOfMl.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 font-mono text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:text-accent"
-                >
-                  <span>ml-astro-workspace</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <motion.div
-                initial={prefersReduced ? { width: `${mlPercent}%` } : { width: 0 }}
-                whileInView={{ width: `${mlPercent}%` }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full rounded-full bg-gradient-to-r from-[#94A3B8] via-[#D4A373] to-[#F1F5F9]"
-              />
-            </div>
-          </div>
+          <MlProgressEditorialStrip />
         </Reveal>
       </div>
     </section>

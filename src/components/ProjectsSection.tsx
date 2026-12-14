@@ -1,13 +1,21 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Github, ArrowUpRight, FileText, Lock } from "lucide-react";
+import {
+  Github,
+  ArrowUpRight,
+  ArrowRight,
+  Lock,
+  Sparkles,
+} from "lucide-react";
 import { portfolioData, type Project } from "@/data/portfolio";
 import { ProjectPlaceholderSVG } from "./ProjectPlaceholderSVG";
 import { TiltCard } from "./TiltCard";
 import { TechnicalBriefDrawer } from "./TechnicalBriefDrawer";
 import { Reveal } from "./MotionPrimitives";
+import { MlProgressCardPreview } from "./MlProgressLive";
 
 function ProjectCover({ project }: { project: Project }) {
   const [imgError, setImgError] = React.useState(false);
@@ -35,8 +43,24 @@ export function ProjectsSection() {
   const [selectedProject, setSelectedProject] = React.useState<Project | null>(
     null
   );
+  const [selectedTrackId, setSelectedTrackId] = React.useState<string | null>(
+    null
+  );
   const [hoveredTech, setHoveredTech] = React.useState<string | null>(null);
   const prefersReduced = useReducedMotion();
+
+  const openBrief = React.useCallback(
+    (project: Project, trackId: string | null = null) => {
+      setSelectedProject(project);
+      setSelectedTrackId(trackId);
+    },
+    []
+  );
+
+  const closeBrief = React.useCallback(() => {
+    setSelectedProject(null);
+    setSelectedTrackId(null);
+  }, []);
 
   const filteredProjects =
     activeCategory === "All"
@@ -57,9 +81,9 @@ export function ProjectsSection() {
                 Featured Projects
               </h2>
               <p className="mt-4 max-w-[62ch] text-base leading-[1.7] text-secondary">
-                Hardware builds, experimental fluid mechanics, and machine
-                learning pipelines—hover any stack tag to highlight matching
-                work.
+                Autonomous drones, real-time WebGL astrophysics, experimental
+                fluid mechanics, and machine learning pipelines—open any dossier
+                for the architecture and tradeoffs.
               </p>
             </div>
 
@@ -113,6 +137,7 @@ export function ProjectsSection() {
               const hasGithub = Boolean(
                 project.githubUrl && project.githubUrl.trim() !== ""
               );
+              const hasInternalLive = Boolean(project.liveUrl?.startsWith("/"));
               const matchesHoveredTech =
                 !hoveredTech ||
                 project.techStack.some(
@@ -137,7 +162,7 @@ export function ProjectsSection() {
                   }`}
                 >
                   <TiltCard
-                    className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#080A10]/60 backdrop-blur-md transition-colors duration-300 ${
+                    className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#080A10]/60 backdrop-blur-md transition-all duration-300 hover:border-white/[0.14] ${
                       hoveredTech && matchesHoveredTech
                         ? "border-accent/45"
                         : "border-white/[0.06]"
@@ -152,7 +177,8 @@ export function ProjectsSection() {
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
                             project.status === "Active" ||
-                            project.status === "Simulation Complete"
+                            project.status === "Simulation Complete" ||
+                            project.status === "Dual-Track · Active"
                               ? "bg-emerald-400"
                               : project.status === "In Progress"
                               ? "bg-accent"
@@ -179,9 +205,50 @@ export function ProjectsSection() {
                         {project.affiliation}
                       </p>
 
+                      {/* Lead Hook */}
                       <p className="mt-4 max-w-[62ch] text-[15.5px] leading-[1.7] text-secondary">
                         {project.summary}
                       </p>
+
+                      {/* Unified Dual-Track Preview Rows (NIDAR Flagship) */}
+                      {project.tracksPreview && project.tracksPreview.length > 0 && (
+                        <div className="mt-5 space-y-2 border-t border-white/[0.06] pt-4">
+                          {project.tracksPreview.map((track) => (
+                            <button
+                              key={track.id}
+                              type="button"
+                              onClick={() => openBrief(project, track.id)}
+                              className="group/track flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.015] px-3.5 py-2.5 text-left transition-all hover:border-accent/40 hover:bg-white/[0.035] cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                  <span className="font-semibold text-primary group-hover/track:text-accent transition-colors">
+                                    {track.tag}
+                                  </span>
+                                  {track.statusBadge && (
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[9.5px] font-medium ${
+                                        track.statusBadge === "Simulation Complete"
+                                          ? "bg-emerald-400/15 text-emerald-300"
+                                          : "bg-white/[0.06] text-secondary"
+                                      }`}
+                                    >
+                                      {track.statusBadge}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-xs text-secondary">
+                                  {track.title}
+                                </p>
+                              </div>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-secondary transition-transform group-hover/track:translate-x-0.5 group-hover/track:text-accent" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Live PROGRESS_LOG.md Feed Preview (Astronomy ML Card) */}
+                      {project.liveProgressFeed && <MlProgressCardPreview />}
 
                       {/* Interactive Skill / Stack Pills */}
                       <div className="mt-6 flex flex-wrap gap-2">
@@ -214,51 +281,63 @@ export function ProjectsSection() {
                       </div>
 
                       {/* Tactile Conditional Actions */}
-                      <div className="mt-8 flex items-center gap-3 border-t border-white/[0.06] pt-6">
-                        {hasGithub && project.githubUrl && (
-                          <div className="group/repo relative flex-1">
-                            <a
-                              href={project.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={project.githubTooltip}
-                              className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
-                            >
-                              {project.githubPrivate ? (
-                                <Lock className="h-3.5 w-3.5 shrink-0 text-accent" />
-                              ) : (
-                                <Github className="h-3.5 w-3.5 shrink-0" />
-                              )}
-                              <span className="truncate">
-                                {project.githubLabel || "GitHub"}
-                              </span>
-                              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-                            </a>
-
-                            {project.githubPrivate && project.githubTooltip && (
-                              <div
-                                role="tooltip"
-                                className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2.5 w-64 -translate-x-1/2 rounded-xl border border-white/10 bg-[#04060C]/95 p-3 font-mono text-[10px] leading-relaxed text-secondary opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-200 group-hover/repo:opacity-100 group-focus-within/repo:opacity-100"
+                      <div className="mt-auto pt-8">
+                        <div className="flex flex-wrap items-center gap-2.5 border-t border-white/[0.06] pt-6">
+                          {hasGithub && project.githubUrl && (
+                            <div className="group/repo relative">
+                              <a
+                                href={project.githubUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={project.githubTooltip}
+                                className="group/btn inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
                               >
-                                {project.githubTooltip}
-                              </div>
-                            )}
-                          </div>
-                        )}
+                                {project.githubPrivate ? (
+                                  <Lock className="h-3.5 w-3.5 shrink-0 text-accent" />
+                                ) : (
+                                  <Github className="h-3.5 w-3.5 shrink-0" />
+                                )}
+                                <span className="truncate">
+                                  {project.githubLabel || "GitHub"}
+                                </span>
+                                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+                              </a>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProject(project)}
-                          className={`group/btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
-                            hasGithub
-                              ? "bg-primary text-[#020308] hover:bg-white"
-                              : "border border-accent/40 bg-accent/10 text-primary hover:border-accent/75 hover:bg-accent/20"
-                          }`}
-                        >
-                          <FileText className="h-3.5 w-3.5 text-current" />
-                          <span>Technical Brief</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-                        </button>
+                              {project.githubPrivate && project.githubTooltip && (
+                                <div
+                                  role="tooltip"
+                                  className="pointer-events-none absolute bottom-full left-0 z-30 mb-2.5 w-64 rounded-xl border border-white/10 bg-[#04060C]/95 p-3 font-mono text-[10px] leading-relaxed text-secondary opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-200 group-hover/repo:opacity-100 group-focus-within/repo:opacity-100"
+                                >
+                                  {project.githubTooltip}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {hasInternalLive && project.liveUrl && (
+                            <Link
+                              href={project.liveUrl}
+                              className="group/btn inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/45 bg-accent/10 px-3.5 py-2.5 text-xs font-semibold text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/80 hover:bg-accent/20"
+                            >
+                              <Sparkles className="h-3.5 w-3.5 text-accent" />
+                              <span>{project.liveLabel || "Explore"}</span>
+                              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                            </Link>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => openBrief(project, null)}
+                            className={`group/btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+                              hasGithub || hasInternalLive
+                                ? "bg-primary text-[#020308] hover:bg-white"
+                                : "border border-accent/40 bg-accent/10 text-primary hover:border-accent/75 hover:bg-accent/20"
+                            }`}
+                          >
+                            <span>Read Engineering Brief</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </TiltCard>
@@ -269,10 +348,11 @@ export function ProjectsSection() {
         </motion.div>
       </div>
 
-      {/* Slide-Over Technical Brief Drawer */}
+      {/* Spacious Editorial Technical Brief Dossier */}
       <TechnicalBriefDrawer
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
+        initialTrackId={selectedTrackId}
+        onClose={closeBrief}
       />
     </section>
   );
