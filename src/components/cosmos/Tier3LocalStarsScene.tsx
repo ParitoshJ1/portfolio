@@ -11,12 +11,19 @@ import {
   type RealStarEntry,
 } from "@/data/cosmosCatalog";
 import type { QualityProfile } from "./qualityConfig";
+import { InterstellarPhenomena } from "./InterstellarPhenomena";
+import type { InterstellarPhenomenonMeta } from "@/data/cosmosPhenomena";
 
 interface Tier3LocalStarsSceneProps {
   quality: QualityProfile;
   showConstellations: boolean;
   selectedStar: RealStarEntry | null;
   onSelectStar: (star: RealStarEntry) => void;
+  selectedPhenomenon: InterstellarPhenomenonMeta | null;
+  onSelectPhenomenon: (meta: InterstellarPhenomenonMeta) => void;
+  novaTriggerCount: number;
+  onPulsarBeat?: (intensity: number) => void;
+  onNovaFluxUpdate?: (flux: number) => void;
   cinematicMode: boolean;
 }
 
@@ -25,6 +32,11 @@ export function Tier3LocalStarsScene({
   showConstellations,
   selectedStar,
   onSelectStar,
+  selectedPhenomenon,
+  onSelectPhenomenon,
+  novaTriggerCount,
+  onPulsarBeat,
+  onNovaFluxUpdate,
   cinematicMode,
 }: Tier3LocalStarsSceneProps) {
   // Precompute 3D Cartesian coordinates for all catalog stars
@@ -180,6 +192,17 @@ export function Tier3LocalStarsScene({
           </group>
         );
       })}
+
+      {/* High-Energy Interstellar Phenomena: Supernova Remnant, Spinning Pulsar & Classical Nova */}
+      <InterstellarPhenomena
+        quality={quality}
+        selectedPhenomenon={selectedPhenomenon}
+        onSelectPhenomenon={onSelectPhenomenon}
+        novaTriggerCount={novaTriggerCount}
+        onPulsarBeat={onPulsarBeat}
+        onNovaFluxUpdate={onNovaFluxUpdate}
+        cinematicMode={cinematicMode}
+      />
     </group>
   );
 }

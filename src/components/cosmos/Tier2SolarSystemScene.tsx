@@ -9,6 +9,7 @@ import {
   type SolarPlanetSpec,
 } from "@/data/cosmosCatalog";
 import type { QualityProfile } from "./qualityConfig";
+import { SolarSystemExtras } from "./SolarSystemExtras";
 
 // Solar photosphere with quadratic limb darkening & animated granulation
 const SUN_VERTEX = /* glsl */ `
@@ -458,6 +459,16 @@ export function Tier2SolarSystemScene({
           lockedTargetRef={lockedTargetRef}
         />
       ))}
+
+      {/* Main Asteroid Belt (Ceres, Vesta, Bennu), Kuiper Belt (Pluto-Charon), & Dual-Tail Comet */}
+      <SolarSystemExtras
+        quality={quality}
+        simDaysRef={simDaysRef}
+        selectedPlanet={selectedPlanet}
+        onSelectPlanet={onSelectPlanet}
+        lockedTargetRef={lockedTargetRef}
+        cinematicMode={cinematicMode}
+      />
     </group>
   );
 }

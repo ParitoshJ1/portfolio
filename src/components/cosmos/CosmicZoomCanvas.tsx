@@ -23,6 +23,8 @@ import type {
   SelectedSatelliteInfo,
 } from "./LiveSatellitesLayer";
 import type { AnomalyProximityInfo, WormholeNode } from "./WormholeAnomaly";
+import type { EarthSite } from "@/data/earthSites";
+import type { InterstellarPhenomenonMeta } from "@/data/cosmosPhenomena";
 
 function mulberry32(seed: number) {
   return function () {
@@ -247,18 +249,31 @@ function ScaleCameraRig({
     }
   }, [tier, activeGalaxy, camera, lockedTargetRef]);
 
-  // Smooth fly to nearest wormhole anomaly when button clicked
+  // Smooth fly to nearest wormhole anomaly, Earth Site, or Interstellar Phenomenon
   React.useEffect(() => {
     if (!flyToPositionTrigger) return;
     const [wx, wy, wz] = flyToPositionTrigger.pos;
     startPosRef.current.copy(camera.position);
-    destTargetRef.current.set(wx, wy, wz);
-    // Stop cleanly right outside the wormhole threshold (distance ~3.3) so user sees the lens & can nudge W or click to enter
-    const dir = new THREE.Vector3(wx, wy, wz).normalize();
-    destPosRef.current.set(wx + dir.x * 3.1, wy + 0.9, wz + dir.z * 3.1);
+
+    if (tier === "orbital") {
+      // Focus smoothly on Earth surface site from low orbit
+      destTargetRef.current.set(0, 0, 0);
+      const dir = new THREE.Vector3(wx, wy, wz).normalize();
+      destPosRef.current.copy(dir.multiplyScalar(5.6));
+    } else if (tier === "local-stars") {
+      // Frame Supernova Remnant / Classical Nova cleanly
+      destTargetRef.current.set(wx, wy, wz);
+      destPosRef.current.set(wx + 2.5, wy + 2.2, wz + 7.4);
+    } else {
+      // Wormhole approach
+      destTargetRef.current.set(wx, wy, wz);
+      const dir = new THREE.Vector3(wx, wy, wz).normalize();
+      destPosRef.current.set(wx + dir.x * 3.1, wy + 0.9, wz + dir.z * 3.1);
+    }
+
     flyProgressRef.current = 0;
     flyingRef.current = true;
-  }, [flyToPositionTrigger, camera]);
+  }, [flyToPositionTrigger, tier, camera]);
 
   // Smoothly frame clicked Solar System planet
   React.useEffect(() => {
@@ -389,6 +404,17 @@ interface CosmicZoomCanvasProps {
   selectedSatellite: SelectedSatelliteInfo | null;
   onSelectSatellite: (sat: SelectedSatelliteInfo | null) => void;
   onSatellitesLoaded?: (source: "live" | "fallback", total: number) => void;
+  showEarthSites: boolean;
+  selectedEarthSite: EarthSite | null;
+  onSelectEarthSite: (
+    site: EarthSite | null,
+    worldPos?: [number, number, number]
+  ) => void;
+  selectedPhenomenon: InterstellarPhenomenonMeta | null;
+  onSelectPhenomenon: (meta: InterstellarPhenomenonMeta) => void;
+  novaTriggerCount: number;
+  onPulsarBeat?: (intensity: number) => void;
+  onNovaFluxUpdate?: (flux: number) => void;
   flyToPositionTrigger: { id: number; pos: [number, number, number] } | null;
   onAnomalyProximity: (info: AnomalyProximityInfo) => void;
   onEnterWormhole: (wh: WormholeNode) => void;
@@ -413,6 +439,14 @@ export default function CosmicZoomCanvas({
   selectedSatellite,
   onSelectSatellite,
   onSatellitesLoaded,
+  showEarthSites,
+  selectedEarthSite,
+  onSelectEarthSite,
+  selectedPhenomenon,
+  onSelectPhenomenon,
+  novaTriggerCount,
+  onPulsarBeat,
+  onNovaFluxUpdate,
   flyToPositionTrigger,
   onAnomalyProximity,
   onEnterWormhole,
@@ -459,6 +493,9 @@ export default function CosmicZoomCanvas({
             selectedSatellite={selectedSatellite}
             onSelectSatellite={onSelectSatellite}
             onSatellitesLoaded={onSatellitesLoaded}
+            showEarthSites={showEarthSites}
+            selectedEarthSite={selectedEarthSite}
+            onSelectEarthSite={onSelectEarthSite}
           />
         )}
 
@@ -479,6 +516,11 @@ export default function CosmicZoomCanvas({
             showConstellations={showConstellations}
             selectedStar={selectedStar}
             onSelectStar={onSelectStar}
+            selectedPhenomenon={selectedPhenomenon}
+            onSelectPhenomenon={onSelectPhenomenon}
+            novaTriggerCount={novaTriggerCount}
+            onPulsarBeat={onPulsarBeat}
+            onNovaFluxUpdate={onNovaFluxUpdate}
             cinematicMode={cinematicMode}
           />
         )}
