@@ -78,7 +78,7 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000) for the main portfolio and [http://localhost:3000/cosmos](http://localhost:3000/cosmos) for the 3D observatory.
 
 ```bash
-# Production build verification
+# Production build easy verification
 npm run build
 ```
 
