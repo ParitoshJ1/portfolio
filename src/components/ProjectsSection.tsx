@@ -69,27 +69,25 @@ export function ProjectsSection() {
 
   return (
     <section id="projects" className="py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Unboxed Open Section Header */}
+      <div className="mx-auto max-w-5xl px-6">
+        {/* Centered Open Section Header */}
         <Reveal>
-          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-            <div>
-              <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
-                01 // Selected Engineering Work
-              </span>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-                Featured Projects
-              </h2>
-              <p className="mt-4 max-w-[62ch] text-base leading-[1.7] text-secondary">
-                Autonomous drones, real-time WebGL astrophysics, experimental
-                fluid mechanics, and machine learning pipelines—open any dossier
-                for the architecture and tradeoffs.
-              </p>
-            </div>
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
+              01 // Selected Engineering Work
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+              Featured Projects
+            </h2>
+            <p className="mx-auto mt-4 max-w-[58ch] text-base leading-[1.7] text-secondary">
+              Autonomous drones, real-time WebGL astrophysics, experimental
+              fluid mechanics, and machine learning pipelines—open any dossier
+              for the architecture and tradeoffs.
+            </p>
 
-            {/* Clean Filter Pill Tabs */}
+            {/* Centered Filter Pill Tabs */}
             <div
-              className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/[0.06] bg-[#080A10]/60 p-1.5 backdrop-blur-md"
+              className="mt-8 inline-flex flex-wrap justify-center gap-1.5 rounded-full border border-white/[0.06] bg-[#080A10]/60 p-1.5 backdrop-blur-md"
               role="tablist"
               aria-label="Filter projects by category"
             >

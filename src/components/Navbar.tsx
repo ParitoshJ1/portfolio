@@ -8,6 +8,7 @@ import { portfolioData } from "@/data/portfolio";
 
 const navLinks = [
   { id: "about", label: "About", href: "#about" },
+  { id: "control-lab", label: "Control Lab", href: "#control-lab" },
   { id: "projects", label: "Projects", href: "#projects" },
   { id: "ml-code", label: "ML & Code", href: "#ml-code" },
   { id: "contact", label: "Contact", href: "#contact" },
@@ -46,7 +47,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/[0.06] bg-[#020308]/75 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
         {/* Brand Mark */}
         <a
           href="#about"

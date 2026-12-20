@@ -6,6 +6,18 @@ export interface GitHubContributionDay {
   level: 0 | 1 | 2 | 3 | 4;
 }
 
+export interface ActiveRepoCommit {
+  repoName: string;
+  repoUrl: string;
+  language: string | null;
+  pushedAt: string | null;
+  commitAvailable: boolean;
+  commitMessage: string | null;
+  commitSha: string | null;
+  commitUrl: string | null;
+  committedAt: string | null;
+}
+
 export interface GitHubActivityResponse {
   available: boolean;
   username: string;
@@ -13,12 +25,24 @@ export interface GitHubActivityResponse {
   days: GitHubContributionDay[];
   totalLast30Days: number;
   activeDays: number;
+  activeRepos: ActiveRepoCommit[];
   source?: "github-graphql" | "contributions-api";
   error?: string;
 }
 
 const USERNAME = "ParitoshJ1";
 const PROFILE_URL = `https://github.com/${USERNAME}`;
+
+function githubHeaders(): HeadersInit {
+  const headers: HeadersInit = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "paritosh-jain-portfolio",
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  return headers;
+}
 
 function countToLevel(count: number, maxCount: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 0) return 0;
@@ -28,6 +52,12 @@ function countToLevel(count: number, maxCount: number): 0 | 1 | 2 | 3 | 4 {
   if (ratio <= 0.5) return 2;
   if (ratio <= 0.75) return 3;
   return 4;
+}
+
+function truncateFirstLine(message: string, maxLen = 96): string {
+  const firstLine = message.split(/\r?\n/)[0]?.trim() || "";
+  if (firstLine.length <= maxLen) return firstLine;
+  return `${firstLine.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
 async function fetchViaGraphQL(
@@ -69,7 +99,7 @@ async function fetchViaGraphQL(
         to: to.toISOString(),
       },
     }),
-    next: { revalidate: 3600 },
+    next: { revalidate: 1800 },
   });
 
   if (!res.ok) return null;
@@ -109,7 +139,7 @@ async function fetchViaPublicApi(): Promise<GitHubContributionDay[] | null> {
         Accept: "application/json",
         "User-Agent": "paritosh-jain-portfolio",
       },
-      next: { revalidate: 3600 },
+      next: { revalidate: 1800 },
     }
   );
 
@@ -119,37 +149,139 @@ async function fetchViaPublicApi(): Promise<GitHubContributionDay[] | null> {
   if (!Array.isArray(raw) || raw.length === 0) return null;
 
   const last30 = raw.slice(-30);
-  return last30.map((item: { date?: string; count?: number; level?: number }) => {
-    const count = Math.max(0, Number(item.count ?? 0));
-    const rawLevel = Number(item.level ?? 0);
-    const level = Math.min(4, Math.max(0, Math.round(rawLevel))) as
-      | 0
-      | 1
-      | 2
-      | 3
-      | 4;
-    return {
-      date: String(item.date ?? ""),
-      count,
-      level,
-    };
-  });
+  return last30.map(
+    (item: { date?: string; count?: number; level?: number }) => {
+      const count = Math.max(0, Number(item.count ?? 0));
+      const rawLevel = Number(item.level ?? 0);
+      const level = Math.min(4, Math.max(0, Math.round(rawLevel))) as
+        | 0
+        | 1
+        | 2
+        | 3
+        | 4;
+      return {
+        date: String(item.date ?? ""),
+        count,
+        level,
+      };
+    }
+  );
+}
+
+interface RawGitHubRepo {
+  name?: string;
+  html_url?: string;
+  language?: string | null;
+  fork?: boolean;
+  pushed_at?: string | null;
+}
+
+interface RawGitHubCommit {
+  sha?: string;
+  html_url?: string;
+  commit?: {
+    message?: string;
+    author?: { date?: string };
+    committer?: { date?: string };
+  };
+}
+
+async function fetchTop2ActiveRepoCommits(): Promise<ActiveRepoCommit[]> {
+  try {
+    const reposRes = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(USERNAME)}/repos?sort=pushed&per_page=6`,
+      {
+        headers: githubHeaders(),
+        next: { revalidate: 1800 },
+      }
+    );
+
+    if (!reposRes.ok) return [];
+    const reposJson = (await reposRes.json()) as RawGitHubRepo[];
+    if (!Array.isArray(reposJson) || reposJson.length === 0) return [];
+
+    const nonForks = reposJson.filter((r) => !r.fork && r.name);
+    const chosen = (nonForks.length >= 2 ? nonForks : reposJson.filter((r) => r.name)).slice(
+      0,
+      2
+    );
+
+    const results = await Promise.all(
+      chosen.map(async (repo): Promise<ActiveRepoCommit> => {
+        const repoName = String(repo.name);
+        const repoUrl = repo.html_url || `${PROFILE_URL}/${repoName}`;
+        const base: ActiveRepoCommit = {
+          repoName,
+          repoUrl,
+          language: repo.language ?? null,
+          pushedAt: repo.pushed_at ?? null,
+          commitAvailable: false,
+          commitMessage: null,
+          commitSha: null,
+          commitUrl: null,
+          committedAt: null,
+        };
+
+        try {
+          const commitRes = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(USERNAME)}/${encodeURIComponent(repoName)}/commits?per_page=1`,
+            {
+              headers: githubHeaders(),
+              next: { revalidate: 1800 },
+            }
+          );
+
+          if (!commitRes.ok) return base;
+          const commits = (await commitRes.json()) as RawGitHubCommit[];
+          const latest = Array.isArray(commits) ? commits[0] : null;
+          if (!latest || !latest.sha || !latest.commit?.message) return base;
+
+          return {
+            ...base,
+            commitAvailable: true,
+            commitMessage: truncateFirstLine(latest.commit.message),
+            commitSha: latest.sha.slice(0, 7),
+            commitUrl: latest.html_url || `${repoUrl}/commit/${latest.sha}`,
+            committedAt:
+              latest.commit.author?.date ||
+              latest.commit.committer?.date ||
+              repo.pushed_at ||
+              null,
+          };
+        } catch {
+          return base;
+        }
+      })
+    );
+
+    return results;
+  } catch {
+    return [];
+  }
 }
 
 export async function GET() {
   try {
-    let days: GitHubContributionDay[] | null = null;
-    let source: "github-graphql" | "contributions-api" = "contributions-api";
+    const [daysResult, activeRepos] = await Promise.all([
+      (async () => {
+        let days: GitHubContributionDay[] | null = null;
+        let source: "github-graphql" | "contributions-api" =
+          "contributions-api";
 
-    if (process.env.GITHUB_TOKEN) {
-      days = await fetchViaGraphQL(process.env.GITHUB_TOKEN);
-      if (days) source = "github-graphql";
-    }
+        if (process.env.GITHUB_TOKEN) {
+          days = await fetchViaGraphQL(process.env.GITHUB_TOKEN);
+          if (days) source = "github-graphql";
+        }
+        if (!days) {
+          days = await fetchViaPublicApi();
+          source = "contributions-api";
+        }
+        return { days, source };
+      })(),
+      fetchTop2ActiveRepoCommits(),
+    ]);
 
-    if (!days) {
-      days = await fetchViaPublicApi();
-      source = "contributions-api";
-    }
+    const { days, source } = daysResult;
 
     if (!days || days.length === 0) {
       const unavailablePayload: GitHubActivityResponse = {
@@ -159,6 +291,7 @@ export async function GET() {
         days: [],
         totalLast30Days: 0,
         activeDays: 0,
+        activeRepos,
         error: "Live activity temporarily unavailable",
       };
       return NextResponse.json(unavailablePayload);
@@ -174,12 +307,13 @@ export async function GET() {
       days,
       totalLast30Days,
       activeDays,
+      activeRepos,
       source,
     };
 
     return NextResponse.json(payload, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
       },
     });
   } catch {
@@ -190,6 +324,7 @@ export async function GET() {
       days: [],
       totalLast30Days: 0,
       activeDays: 0,
+      activeRepos: [],
       error: "Live activity temporarily unavailable",
     };
     return NextResponse.json(unavailablePayload);

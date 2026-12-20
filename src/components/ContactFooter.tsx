@@ -76,25 +76,23 @@ export function ContactFooter() {
       id="contact"
       className="border-t border-white/[0.06] py-24 sm:py-28"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-6">
         <Reveal>
-          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
-            <div className="max-w-[62ch]">
-              <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
-                04 // Transmission &amp; Contact
-              </span>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-                Let&apos;s build something rigorous.
-              </h2>
-              <p className="mt-4 text-base leading-[1.7] text-secondary">
-                Open to research collaborations, aerospace &amp; robotics
-                projects, and Summer 2026 engineering or ML internships.
-              </p>
-            </div>
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
+              04 // Transmission &amp; Contact
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+              Let&apos;s build something rigorous.
+            </h2>
+            <p className="mx-auto mt-4 max-w-[54ch] text-base leading-[1.7] text-secondary">
+              Open to research collaborations, aerospace &amp; robotics
+              projects, and Summer 2026 engineering or ML internships.
+            </p>
 
-            {/* One-Click Tactile Copy Email */}
-            <div className="flex flex-col items-start gap-3 lg:items-end">
-              <div className="flex flex-wrap items-center gap-3">
+            {/* Centered Tactile Copy Email + /cosmos CTA */}
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href="/cosmos"
                   className="group inline-flex items-center gap-2 rounded-xl border border-accent/35 bg-accent/10 px-4 py-3 font-mono text-xs font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/75 hover:bg-accent/20"
@@ -143,9 +141,9 @@ export function ContactFooter() {
             </div>
           </div>
 
-          {/* Open Social Links Row */}
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-white/[0.06] pt-8">
-            <div className="flex flex-wrap items-center gap-5">
+          {/* Centered Social Links Row */}
+          <div className="mt-14 flex flex-col items-center justify-between gap-6 border-t border-white/[0.06] pt-8 sm:flex-row">
+            <div className="flex flex-wrap items-center justify-center gap-5">
               {socialItems.map(({ label, href, icon: Icon, external }) => (
                 <a
                   key={label}

@@ -8,9 +8,9 @@ import { Reveal } from "./MotionPrimitives";
 export function ExperienceSection() {
   return (
     <section id="experience" className="py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-6">
         <Reveal>
-          <div className="mb-16">
+          <div className="mx-auto mb-16 max-w-2xl text-center">
             <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
               03 // Campus &amp; Lab Experience
             </span>

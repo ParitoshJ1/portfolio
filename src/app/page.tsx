@@ -1,6 +1,7 @@
 import { DeepSpaceBackgroundClient } from "@/components/DeepSpaceBackgroundClient";
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
+import { ControlLabSection } from "@/components/ControlLabSection";
 import { ProjectsSection } from "@/components/ProjectsSection";
 import { MlAndCodeSection } from "@/components/MlAndCodeSection";
 import { ExperienceSection } from "@/components/ExperienceSection";
@@ -20,6 +21,7 @@ export default async function Home() {
         <Navbar />
         <main>
           <HeroSection />
+          <ControlLabSection />
           <ProjectsSection />
           <MlAndCodeSection repos={repos} repoSource={source} />
           <ExperienceSection />
