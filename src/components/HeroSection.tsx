@@ -69,8 +69,7 @@ export function HeroSection() {
 
             <a
               href={personal.resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              download={personal.resumeDownloadName}
               className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 py-3.5 text-sm font-medium text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06] active:translate-y-0"
             >
               <Download className="h-4 w-4 text-accent transition-transform duration-200 group-hover:translate-y-0.5" />

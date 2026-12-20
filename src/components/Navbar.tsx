@@ -106,15 +106,13 @@ export function Navbar() {
             </span>
           </Link>
 
-          <a
-            href={portfolioData.personal.resumeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/resume"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 font-mono text-xs font-medium tracking-wide text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06]"
           >
             <FileText className="h-3.5 w-3.5 text-accent" />
             <span>Resume</span>
-          </a>
+          </Link>
 
           {/* Mobile Hamburger */}
           <button
@@ -157,16 +155,14 @@ export function Navbar() {
               <Compass className="h-3.5 w-3.5 text-accent" />
               <span>Enter Cosmos Observatory ✦</span>
             </Link>
-            <a
-              href={portfolioData.personal.resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/resume"
               onClick={() => setMobileOpen(false)}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 font-mono text-xs font-medium text-primary"
             >
               <FileText className="h-3.5 w-3.5 text-accent" />
-              <span>Download Resume</span>
-            </a>
+              <span>View Resume</span>
+            </Link>
           </nav>
         </div>
       )}

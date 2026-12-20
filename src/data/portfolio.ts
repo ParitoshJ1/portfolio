@@ -134,8 +134,9 @@ export const portfolioData = {
     bio: "Mechanical Engineering undergrad at IIT (BHU) working at the intersection of Aerospace & Autonomous UAVs, Fluid Mechanics, and Machine Learning for Astronomy.",
     // TODO: replace with your real email address if different
     email: "paritosh.j.benaras@gmail.com",
-    // Drop your resume PDF at public/resume.pdf
-    resumeUrl: "/resume.pdf",
+    // Drop your resume PDF at public/ and update the path + download filename here
+    resumeUrl: "/Paritosh%20Jain%20-%20Resume.pdf",
+    resumeDownloadName: "Paritosh_Jain_Resume.pdf",
     /** Leave empty ("") for the editorial monogram frame.
      *  When ready, drop your photo at public/images/profile.jpg and set "/images/profile.jpg". */
     profileImage: "",
